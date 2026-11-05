@@ -16,7 +16,7 @@ from src.configs import model_configs as mc
 from src.configs.model_configs import config, count_params
 from src.utils import set_seed, get_task_vocab
 from src.model.tiny_transformer import TinyTransformer
-from src.evaluation.suite import evaluate_model
+from src.evaluation.suite import evaluate_model, greedy_generate
 from src.dataset.synthetic_dataset import SyntheticICLDataset
 import run_sweep
 import aggregate_seeds
@@ -90,6 +90,29 @@ def test_evaluate_model_logprob_matches_direct_computation():
     assert res["avg_token_logprob"] == pytest.approx(sum(lp / n for lp, n in direct) / len(ds), abs=1e-4)
     assert res["avg_answer_prob"] == pytest.approx(sum(math.exp(lp) for lp, _ in direct) / len(ds), abs=1e-6)
     assert res["avg_answer_logprob"] < 0 and res["avg_answer_logprob"] <= res["avg_token_logprob"]
+
+
+def test_greedy_generate_matches_one_sequence_at_a_time():
+    set_seed(0)
+    model = _model("tt-2k").eval()
+    stop_id = model.stoi['\n']
+    g = torch.Generator().manual_seed(0)
+    # Mixed lengths so padding matters; the last prompt leaves room for only 3 new tokens
+    prompts = [torch.randint(1, len(model.stoi), (n,), generator=g).tolist() for n in (3, 17, 9, 40, model.max_len - 3)]
+
+    def one_at_a_time(p):
+        toks = list(p)
+        for _ in range(min(20, model.max_len - len(toks))):
+            with torch.no_grad():
+                nxt = model(torch.tensor([toks]))[0, -1].argmax().item()
+            toks.append(nxt)
+            if nxt in (0, stop_id) or len(toks) >= model.max_len:
+                break
+        return toks[len(p):]
+
+    out = greedy_generate(model, prompts, stop_id=stop_id)
+    assert out == [one_at_a_time(p) for p in prompts]
+    assert len(out[-1]) <= 3
 
 
 def test_quick_icl_eval_logprob_and_fit_logs_it(tmp_path):

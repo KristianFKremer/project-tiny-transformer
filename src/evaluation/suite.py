@@ -36,6 +36,35 @@ from src.evaluation.circuits import preserved_rng
 
 # --- Core Evaluation Functions ---
 
+@torch.no_grad()
+def greedy_generate(model, prompts, device='cpu', max_new=20, stop_id=-1):
+    """
+    Greedy continuation of every token list in prompts, all sequences decoded together.
+    Sequences are right-padded, so under the causal mask the logits at each sequence's last real
+    position are those of a single-sequence forward pass. Per sequence: at most max_new tokens and
+    model.max_len in total; stops after generating the pad token (0) or stop_id.
+    Returns the generated tokens per prompt (prompt excluded).
+    """
+    gens = [list(p) for p in prompts]
+    budget = [min(max_new, model.max_len - len(p)) for p in prompts]
+    out = [[] for _ in prompts]
+    active = [i for i, b in enumerate(budget) if b > 0]
+    while active:
+        lens = [len(gens[i]) for i in active]
+        T = max(lens)
+        x = torch.tensor([gens[i] + [0] * (T - len(gens[i])) for i in active], device=device)
+        logits = model(x)
+        nxt = logits[torch.arange(len(active)), torch.tensor(lens) - 1].argmax(dim=-1).tolist()
+        still = []
+        for i, t in zip(active, nxt):
+            gens[i].append(t)
+            out[i].append(t)
+            if not (t == 0 or t == stop_id or len(gens[i]) >= model.max_len or len(out[i]) >= budget[i]):
+                still.append(i)
+        active = still
+    return out
+
+
 def evaluate_model(model, dataset, task, batch_size=32, max_len=256, device='cpu', model_scale=None, json_path=None):
     """
     Standard Exact Match and Token Accuracy evaluation, plus the teacher-forced
@@ -67,7 +96,8 @@ def evaluate_model(model, dataset, task, batch_size=32, max_len=256, device='cpu
             logits = model(padded[:, :-1])
             tgt = padded[:, 1:]
             log_probs = torch.log_softmax(logits.float(), dim=-1)
-            
+            gen_prompts = {}   # b_idx -> prompt tokens, for the items that are scored
+
             for b_idx in range(len(batch)):
                 start, end = max(0, prompt_lens[b_idx] - 1), len(full_seqs[b_idx]) - 1
                 if end > start:
@@ -82,27 +112,21 @@ def evaluate_model(model, dataset, task, batch_size=32, max_len=256, device='cpu
                     total_token_logprob += ans_lp / (end - start)
                     total_prob += math.exp(ans_lp)
                     n_scored += 1
-                    
-                    # Greedy generation for exact match and edit distance
-                    gen_toks = padded[b_idx, :prompt_lens[b_idx]].tolist()
-                    max_gen = min(20, model.max_len - len(gen_toks))
-                    stop_id = stoi.get('\n', -1)
-                    for _ in range(max_gen):
-                        out = model(torch.tensor([gen_toks]).to(device))
-                        nxt = out[0, -1, :].argmax().item()
-                        gen_toks.append(nxt)
-                        if nxt == 0 or nxt == stop_id or len(gen_toks) >= model.max_len: break
-                    
-                    gen_answer = ''.join([itos.get(t, '') for t in gen_toks[prompt_lens[b_idx]:] if t != 0])
-                    true_answer = batch[b_idx]['answer'].strip()
-                    # Universal extraction: everything up to the first newline
-                    extracted_answer = gen_answer.split('\n')[0].strip()
-                    
-                    # Calculate edit distance on the extracted answer part
-                    total_edit_distance += calculate_edit_distance(extracted_answer, true_answer)
-                    
-                    if extracted_answer == true_answer:
-                        total_exact_matches += 1
+                    gen_prompts[b_idx] = padded[b_idx, :prompt_lens[b_idx]].tolist()
+
+            # Greedy generation for exact match and edit distance (whole batch at once)
+            generated = greedy_generate(model, list(gen_prompts.values()), device=device, stop_id=stoi.get('\n', -1))
+            for (b_idx, prompt), gen in zip(gen_prompts.items(), generated):
+                gen_answer = ''.join([itos.get(t, '') for t in (prompt + gen)[prompt_lens[b_idx]:] if t != 0])
+                true_answer = batch[b_idx]['answer'].strip()
+                # Universal extraction: everything up to the first newline
+                extracted_answer = gen_answer.split('\n')[0].strip()
+
+                # Calculate edit distance on the extracted answer part
+                total_edit_distance += calculate_edit_distance(extracted_answer, true_answer)
+
+                if extracted_answer == true_answer:
+                    total_exact_matches += 1
             
     results = {
         "exact_match_accuracy": (total_exact_matches / len(dataset)) * 100,
