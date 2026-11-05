@@ -156,10 +156,11 @@ def rope_rotation(model, offset):
     rope(q, m) . rope(k, n) = q M_(m-n) k^T depends only on the offset m - n. Identity without RoPE.
     """
     hd = model.blocks[0].attn.head_dim
-    eye = torch.eye(hd)
+    device = model.blocks[0].attn.qkv.weight.device
+    eye = torch.eye(hd, device=device)
     if model.rope is None:
         return eye
-    freqs = offset * model.rope.inv_freq.detach().float().cpu()
+    freqs = offset * model.rope.inv_freq.detach().float().to(device)
     emb = torch.cat((freqs, freqs))
     return eye * emb.cos()[None, :] + rotate_half(eye) * emb.sin()[None, :]
 
