@@ -7,7 +7,7 @@ Heads are ranked by the mean accuracy drop over k >= 1 (or the log-prob drop wit
 the ranking is compared (Spearman) with the attention-weight induction scores: probe_induction_heads
 (task template) and the repeated-random-token induction / previous-token scores of src/evaluation/circuits.py.
 
-    python scripts/ablate_heads.py --tasks mapping --configs tt-49k --seed 0 --mode mean
+    python scripts/ablate_heads.py --tasks mapping --configs tt-92k --seed 0 --mode mean
 
 Writes results/seed{N}/interpretability/ablation/{task}_{config}_{mode}.json and
 results/seed{N}/plots/interpretability/ablation_{task}_{config}_{mode}.png.

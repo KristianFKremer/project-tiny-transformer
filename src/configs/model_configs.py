@@ -94,7 +94,7 @@ CONFIGS = {
         'max_len': 256,
         'dropout': 0.1,
     },
-    'tt-49k': {
+    'tt-92k': {
         'dim': 48,
         'depth': 3,
         'mlp_dim': 192,

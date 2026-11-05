@@ -9,7 +9,7 @@ For each checkpoint this reports:
   - the causal check: ablating the top previous-token head reduces the top induction head's induction score,
     plus the score drop for ablating each upstream head and its rank correlation with K-composition
 
-    python scripts/induction_circuit.py --tasks decoding --configs tt-49k --seed 0
+    python scripts/induction_circuit.py --tasks decoding --configs tt-92k --seed 0
 
 (Named induction_circuit.py because .gitignore ignores scripts/find_*.py.)
 Writes results/seed{N}/interpretability/circuit/{task}_{config}_{mode}.json and a plot to results/seed{N}/plots/interpretability/.

@@ -2,7 +2,7 @@
 Aggregate the per-seed causal-interpretability reports of a sweep across seeds.
 
     python scripts/aggregate_interp.py --sweep scaling                     # configs/tasks/seeds from run_sweep.SWEEPS
-    python scripts/aggregate_interp.py --configs tt-9k tt-49k --tasks decoding --seeds 0 1 --name custom
+    python scripts/aggregate_interp.py --configs tt-9k tt-92k --tasks decoding --seeds 0 1 --name custom
 
 Reads results/seed{N}/interpretability/{ablation,patching,circuit}/*.json (written by
 ablate_heads.py, activation_patching.py, induction_circuit.py) and writes

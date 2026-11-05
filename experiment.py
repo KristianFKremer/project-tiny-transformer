@@ -39,7 +39,7 @@ def main():
             os.environ['PYTHONPATH'] = os.getcwd()
             sys.exit(subprocess.run([venv_exe] + sys.argv).returncode)
     parser = argparse.ArgumentParser(description="Train TinyTransformer models on synthetic ICL tasks.")
-    parser.add_argument("--configs", type=str, nargs="+", default=['tt-49k', 'tt-141k', 'tt-808k'], help="Model scales to train.")
+    parser.add_argument("--configs", type=str, nargs="+", default=['tt-92k', 'tt-141k', 'tt-808k'], help="Model scales to train.")
     parser.add_argument("--tasks", type=str, nargs="+", default=['addition', 'arithmetic', 'arithmetic_symbolic', 'mapping', 'decoding'], help="Tasks to train on.")
     parser.add_argument("--infinite", action="store_true", help="Use infinite on-the-fly data generation.")
     parser.add_argument("--no_rope", action="store_true", help="Disable Rotary Positional Embeddings.")

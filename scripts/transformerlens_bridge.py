@@ -16,7 +16,7 @@ For a pretrained HookedTransformer (default "attn-only-2l", or e.g. "gpt2-small"
     pip install -r requirements-bridge.txt
     python scripts/transformerlens_bridge.py                                   # attn-only-2l, zero ablation
     python scripts/transformerlens_bridge.py --model gpt2-small --mode mean --top_k 8
-    python scripts/transformerlens_bridge.py --compare_with results/seed0/interpretability/ablation/decoding_tt-49k_zero.json
+    python scripts/transformerlens_bridge.py --compare_with results/seed0/interpretability/ablation/decoding_tt-92k_zero.json
 
 Writes results/seed{N}/interpretability/ablation/{task}_tl-{model}_{mode}.json (same fields as scripts/ablate_heads.py:
 baseline, heads, ranking, ranking_by_attention, attention_scores, spearman, plus repeat-loss fields) and

@@ -16,7 +16,7 @@ from src.runs import DEFAULT_SEED, resolve_results_dir, load_training_log
 from src.configs.model_configs import count_params
 
 # Ordering for consistent visualization
-SCALE_ORDER = ['tt-2k', 'tt-5k', 'tt-9k', 'tt-14k', 'tt-26k', 'tt-49k', 'tt-141k', 'tt-808k', 'tt-3M']
+SCALE_ORDER = ['tt-2k', 'tt-5k', 'tt-9k', 'tt-14k', 'tt-26k', 'tt-92k', 'tt-141k', 'tt-808k', 'tt-3M']
 
 def parse_params(scale):
     match = re.search(r'tt-(\d+)([kKmM]?)', scale)

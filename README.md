@@ -88,7 +88,7 @@ gh release upload scaling-v1 dist/scaling-v1.zip dist/scaling-v1_manifest.json -
 Filter with `--tasks`, `--configs`, `--seeds` to stay below GitHub's 2 GB per-asset limit.
 
 ### Controlled width / depth sweeps
-The `tt-*` scaling configs change depth, width, heads, LR and steps together (`tt-5k` has 2 layers, `tt-9k`...`tt-49k` 3, `tt-141k`+ 4), so a threshold between two of them can't be attributed to size alone. Two controlled sweeps each vary a single factor:
+The `tt-*` scaling configs change depth, width, heads, LR and steps together (`tt-5k` has 2 layers, `tt-9k`...`tt-92k` 3, `tt-141k`+ 4), so a threshold between two of them can't be attributed to size alone. Two controlled sweeps each vary a single factor:
 
 | Sweep | Configs | Varies | Held fixed |
 |---|---|---|---|
@@ -112,12 +112,12 @@ python scripts/aggregate_seeds.py --sweep width                  # or depth / sc
 - `results/plots/aggregate/{sweep}_{task}_{axis}.png`: accuracy and log p(answer) vs the axis, with error bars.
 
 ### Causal interpretability (induction heads)
-The attention-weight induction score (`probe_induction_heads`) says where a head *looks*, not whether the model *needs* it. These tools measure causal effects (note: despite its name, `tt-49k` has 92k parameters because of its 192-wide MLP; the name is kept so results stay comparable with earlier runs):
+The attention-weight induction score (`probe_induction_heads`) says where a head *looks*, not whether the model *needs* it. These tools measure causal effects:
 
 ```bash
-python scripts/ablate_heads.py --tasks decoding --configs tt-49k --seed 0 --mode mean   # per-head ablation
-python scripts/activation_patching.py --tasks decoding --configs tt-49k --seed 0       # clean -> corrupted patching
-python scripts/induction_circuit.py --tasks decoding --configs tt-49k --seed 0         # prev-token -> induction circuit
+python scripts/ablate_heads.py --tasks decoding --configs tt-92k --seed 0 --mode mean   # per-head ablation
+python scripts/activation_patching.py --tasks decoding --configs tt-92k --seed 0       # clean -> corrupted patching
+python scripts/induction_circuit.py --tasks decoding --configs tt-92k --seed 0         # prev-token -> induction circuit
 python scripts/run_interpretability.py --sweep scaling                                 # all three, every run of a sweep
 python scripts/aggregate_interp.py --sweep scaling                                     # cross-seed summary (run by the line above)
 ```
@@ -140,7 +140,7 @@ python scripts/plot_dynamics.py --tasks decoding --configs tt-9k --tolerance 0.1
 ```bash
 python scripts/transformerlens_bridge.py                                    # attn-only-2l, zero ablation of the top 5 induction heads
 python scripts/transformerlens_bridge.py --model gpt2-small --mode mean --top_k 8
-python scripts/transformerlens_bridge.py --all_heads --compare_with results/seed0/interpretability/ablation/decoding_tt-49k_zero.json
+python scripts/transformerlens_bridge.py --all_heads --compare_with results/seed0/interpretability/ablation/decoding_tt-92k_zero.json
 ```
 - **Scores:** induction scores on `[BOS][A][A]` repeated random tokens and previous-token scores on random tokens, with the same definitions as `src/evaluation/circuits.py`.
 - **Ablation:** each top induction head (`--top_k`, or every head with `--all_heads`) is zero- or mean-ablated through `blocks.{l}.attn.hook_z`. Two effects are measured: the loss increase on the second repeat, and the k-shot (k = 0..5) accuracy and log p(answer) drop on a few-shot `lookup` task (`key -> label` lines with random single-token words, then a query key from the context). The lookup task is the natural-language analogue of `decoding`.
@@ -157,15 +157,15 @@ python scripts/transformerlens_bridge.py --all_heads --compare_with results/seed
 | `scripts/aggregate_seeds.py` | Mean ± std across seeds and per-seed emergence thresholds, with plots | `python scripts/aggregate_seeds.py --sweep width` |
 | `scripts/aggregate_interp.py` | Ablation / patching / circuit reports summarised across seeds | `python scripts/aggregate_interp.py --sweep scaling` |
 | `scripts/package_checkpoints.py` | Zip final checkpoints with a sha256 manifest; upload to GitHub Releases / HF | `python scripts/package_checkpoints.py --tag scaling-v1` |
-| `scripts/ablate_heads.py` | Per-head zero/mean ablation, ranked by k-shot accuracy drop | `python scripts/ablate_heads.py --tasks decoding --configs tt-49k --seed 0 --mode mean` |
-| `scripts/activation_patching.py` | Clean -> corrupted patching per head and per residual site | `python scripts/activation_patching.py --tasks decoding --configs tt-49k --seed 0` |
-| `scripts/induction_circuit.py` | Previous-token -> induction circuit: scores, K-composition, causal check | `python scripts/induction_circuit.py --tasks decoding --configs tt-49k --seed 0` |
+| `scripts/ablate_heads.py` | Per-head zero/mean ablation, ranked by k-shot accuracy drop | `python scripts/ablate_heads.py --tasks decoding --configs tt-92k --seed 0 --mode mean` |
+| `scripts/activation_patching.py` | Clean -> corrupted patching per head and per residual site | `python scripts/activation_patching.py --tasks decoding --configs tt-92k --seed 0` |
+| `scripts/induction_circuit.py` | Previous-token -> induction circuit: scores, K-composition, causal check | `python scripts/induction_circuit.py --tasks decoding --configs tt-92k --seed 0` |
 | `scripts/run_interpretability.py` | Ablation, patching and circuit report for every run of a sweep | `python scripts/run_interpretability.py --sweep scaling` |
 | `scripts/plot_dynamics.py` | Phase change and transient ICL over training steps, mean ± std over seeds | `python scripts/plot_dynamics.py --tasks decoding --configs tt-9k` |
 | `scripts/transformerlens_bridge.py` | Induction-head detection and ablation on a pretrained model | `python scripts/transformerlens_bridge.py --model attn-only-2l` |
-| `scripts/probe_induction_heads.py` | Attention-weight induction-head heatmaps for the task template | `python scripts/probe_induction_heads.py --tasks decoding --configs tt-49k --seed 0` |
-| `scripts/evaluate_icl_emergence.py` | ICL emergence across configs | `python scripts/evaluate_icl_emergence.py --configs tt-9k tt-49k --tasks decoding --seed 0` |
-| `scripts/evaluate_generalization.py` / `evaluate_noise.py` | OOD generalization / noise robustness | `python scripts/evaluate_noise.py --configs tt-49k --tasks addition --seed 0` |
+| `scripts/probe_induction_heads.py` | Attention-weight induction-head heatmaps for the task template | `python scripts/probe_induction_heads.py --tasks decoding --configs tt-92k --seed 0` |
+| `scripts/evaluate_icl_emergence.py` | ICL emergence across configs | `python scripts/evaluate_icl_emergence.py --configs tt-9k tt-92k --tasks decoding --seed 0` |
+| `scripts/evaluate_generalization.py` / `evaluate_noise.py` | OOD generalization / noise robustness | `python scripts/evaluate_noise.py --configs tt-92k --tasks addition --seed 0` |
 | `scripts/plot_global_scaling.py`, `src/plots/visualize.py` | Scaling plots across configs; per-task plots | `python src/plots/visualize.py --all --seed 0` |
 | `src/configs/model_configs.py` | Print every config with exact parameter counts | `python -m src.configs.model_configs` |
 
@@ -175,7 +175,7 @@ python scripts/transformerlens_bridge.py --all_heads --compare_with results/seed
 
 ## 🏗️ Architectural Scaling
 - **Config families** (`python -m src.configs.model_configs` prints exact counts):
-  - `tt-2k` ... `tt-3M`: the original scaling ladder, ~2k to ~3.2M parameters, depth 2-4. Width, depth, heads, LR and steps change together, so it confounds size with depth. Names are approximate (`tt-49k` has 92k parameters).
+  - `tt-2k` ... `tt-3M`: the original scaling ladder, ~2k to ~3.2M parameters, depth 2-4. Width, depth, heads, LR and steps change together, so it confounds size with depth. Names give the approximate parameter count (`tt-92k` was called `tt-49k` before 2026-11-05).
   - `tt-w{8..128}-d3` and `tt-w64-d{1..8}`: the controlled width and depth sweeps (one factor varies, everything else is fixed), up to 8 layers.
   - `tt-deep` (dim 128, 8 layers, ~1.6M) and `tt-10M` (dim 512, 6 layers, ~19M): standalone larger configs.
 - No scaling law is fitted; thresholds are reported per sweep axis by `scripts/aggregate_seeds.py`.

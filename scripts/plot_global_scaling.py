@@ -80,7 +80,7 @@ def plot_global_scaling(results_dir="results/evaluation", output_dir="results/pl
     plt.ylim(ylim)
     
     # Add vertical lines for ALL model scales for clarity
-    SCALE_ORDER = ['tt-2k', 'tt-5k', 'tt-9k', 'tt-14k', 'tt-26k', 'tt-49k', 'tt-141k', 'tt-808k', 'tt-3M']
+    SCALE_ORDER = ['tt-2k', 'tt-5k', 'tt-9k', 'tt-14k', 'tt-26k', 'tt-92k', 'tt-141k', 'tt-808k', 'tt-3M']
     for scale in SCALE_ORDER:
         p = parse_params(scale)
         if p > 0:

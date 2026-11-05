@@ -37,7 +37,7 @@ from dataclasses import dataclass, asdict
 from src.runs import CHECKPOINT_ROOT, RESULTS_ROOT, is_run_complete, is_dynamics_complete, is_run_evaluated, build_run_meta
 from src.configs.model_configs import WIDTH_SWEEP_CONFIGS, DEPTH_SWEEP_CONFIGS
 
-SCALING_CONFIGS = ['tt-2k', 'tt-5k', 'tt-9k', 'tt-14k', 'tt-26k', 'tt-49k', 'tt-141k', 'tt-808k', 'tt-3M']
+SCALING_CONFIGS = ['tt-2k', 'tt-5k', 'tt-9k', 'tt-14k', 'tt-26k', 'tt-92k', 'tt-141k', 'tt-808k', 'tt-3M']
 
 # Registry of named sweeps. Each entry: configs x tasks x seeds, plus extra experiment.py flags.
 SWEEPS = {

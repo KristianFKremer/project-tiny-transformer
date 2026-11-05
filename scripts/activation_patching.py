@@ -9,7 +9,7 @@ restored:
     restored = (logp_patched - logp_corrupt) / (logp_clean - logp_corrupt)     (means over pairs)
 1 = the patched activation alone carries everything the clean context contributed, 0 = nothing.
 
-    python scripts/activation_patching.py --tasks decoding --configs tt-49k --seed 0
+    python scripts/activation_patching.py --tasks decoding --configs tt-92k --seed 0
 
 Writes results/seed{N}/interpretability/patching/{task}_{config}.json and heatmaps (per layer x head,
 per residual site x position counted back from the end of the prompt) to results/seed{N}/plots/interpretability/.

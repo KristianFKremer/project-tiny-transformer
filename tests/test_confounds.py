@@ -34,7 +34,7 @@ def _model(configkey, use_rope=True):
 
 # --- Configs ---
 
-@pytest.mark.parametrize("key", ["tt-2k", "tt-49k", "tt-w8-d3", "tt-w128-d3", "tt-w64-d1", "tt-w64-d8"])
+@pytest.mark.parametrize("key", ["tt-2k", "tt-92k", "tt-w8-d3", "tt-w128-d3", "tt-w64-d1", "tt-w64-d8"])
 def test_count_params_matches_model(key):
     for rope in (True, False):
         n = sum(p.numel() for p in _model(key, use_rope=rope).parameters())
@@ -70,7 +70,7 @@ def test_width_depth_sweeps_registered_with_fixed_lr():
 
 def test_parse_params_handles_controlled_names():
     from src.plots.visualize import parse_params
-    assert parse_params("tt-49k") == 49000  # nominal name-based value kept for old configs
+    assert parse_params("tt-92k") == 92000  # nominal name-based value for the tt-* scaling configs
     assert parse_params("tt-w8-d3") == count_params("tt-w8-d3")
     assert parse_params("not-a-config") == 0
 
