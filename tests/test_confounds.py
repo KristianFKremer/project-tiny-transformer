@@ -112,6 +112,18 @@ def test_quick_icl_eval_logprob_and_fit_logs_it(tmp_path):
     assert "icl_logprob" in metrics[-1]
 
 
+def test_fit_icl_halt_can_be_disabled():
+    def data_fn(bs):
+        x = torch.randint(1, 80, (bs, 17))
+        return x[:, :-1], x[:, 1:], torch.ones(bs, 16, dtype=torch.bool)
+    perfect = lambda dataset=None: 1.0
+    # The first ICL check is at step 2000; with the halt the run stops there, without it runs all steps
+    for icl_halt, expected in ((True, 2000), (False, 2001)):
+        set_seed(0)
+        model = _model("tt-2k")
+        assert model.fit(data_fn, steps=2001, batch_size=2, icl_eval_fn=perfect, icl_halt=icl_halt) == expected
+
+
 # --- Aggregation ---
 
 def test_estimate_threshold():

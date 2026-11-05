@@ -422,10 +422,14 @@ class TinyTransformer(nn.Module):
             icl_eval_fn=None, eval_interval=500, log_interval=250, 
             patience_limit=3000, icl_patience_limit=None, fixed_icl_val_ds=None, label_smoothing=0.1,
             log_meta=None, dynamics_fn=None, dynamics_steps=None, dynamics_interval=None,
-            dynamics_file=None, dynamics_checkpoints=True):
+            dynamics_file=None, dynamics_checkpoints=True, icl_halt=True):
         """
         Core training loop with logging, early stopping, and checkpointing.
         The log file is written as {"meta": log_meta, "metrics": [...]} (see src/runs.py).
+
+        With icl_halt, training stops as soon as icl_eval_fn reaches 100% accuracy (checked every
+        eval_interval steps from step 2000 on). Large models get there early, before the cosine LR
+        schedule has decayed; icl_halt=False trains for the full number of steps.
 
         Training dynamics (optional): dynamics_fn(model, step) -> dict is called on the model after
         `step` optimizer updates, for every step in dynamics_steps (e.g. log-spaced) and every multiple
@@ -690,7 +694,7 @@ class TinyTransformer(nn.Module):
                     early_stop_step = step
                     break
                     
-                if current_icl_acc >= 1.0:
+                if icl_halt and current_icl_acc >= 1.0:
                     print(f" -> 100% ICL Accuracy achieved! Halting training at step {step}.")
                     early_stop = True
                     early_stop_step = step

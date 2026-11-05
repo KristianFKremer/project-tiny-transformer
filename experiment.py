@@ -49,6 +49,7 @@ def main():
     parser.add_argument("--loss_early_stopping", action="store_true", help="Use validation loss for early stopping.")
     parser.add_argument("--steps", type=int, default=None, help="Override default training steps.")
     parser.add_argument("--train_until_convergence", action="store_true", help="Train infinitely until early stopping patience or 100%% ICL accuracy is reached.")
+    parser.add_argument("--no_icl_halt", action="store_true", help="Keep training when the 3-shot ICL validation set reaches 100%% (default: stop there) and evaluate the final model.")
     # Generalization-V2 Flags
     parser.add_argument("--digit_level", action="store_true", help="Use digit-level formatting for addition.")
     parser.add_argument("--rule_diversity", action="store_true", help="Enable rule diversity for mapping.")
@@ -308,6 +309,7 @@ def main():
                 fixed_icl_val_ds=icl_eval_set,
                 label_smoothing=0.0 if task == "mapping" else 0.1,
                 log_meta={**run_meta, "lr": run_lr, "lr_source": lr_source, "steps": steps, "batch_size": batch_size, "start_step": latest_step},
+                icl_halt=not args.no_icl_halt,
                 **dynamics_kwargs
             )
 
@@ -320,6 +322,8 @@ def main():
                 evaluate_model(model, eval_data, task, batch_size=batch_size, max_len=max_len, device=device, model_scale=configkey)
                 run_suite(
                     configkey, task, device=device, seed=seed, flags=args, eval_seed=args.eval_seed,
+                    # model_best_icl.pt keeps the first 100% checkpoint, so evaluate the final model instead
+                    step=actual_steps if args.no_icl_halt else None,
                     digit_level=args.digit_level, rule_diversity=args.rule_diversity,
                     mapping_ood_type=args.mapping_ood_type, decoding_reversal=args.decoding_reversal,
                     hard_icl=args.hard_icl, exclude_family_idx=args.exclude_family_idx
