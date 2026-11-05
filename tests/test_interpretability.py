@@ -310,6 +310,23 @@ def test_ablation_study_runs_and_ranks():
     assert all(blk.attn.head_ablation == {} for blk in m.blocks)
 
 
+@pytest.mark.skipif(not torch.cuda.is_available(), reason="needs a GPU")
+def test_interpretability_runs_on_cuda():
+    # The other tests run on CPU, where a tensor created on the wrong device goes unnoticed
+    import ablate_heads
+    import activation_patching
+    for mode in ("zero", "mean"):
+        cpu = circuits.find_induction_circuit(_model(depth=2), mode=mode, n_batch=4, half_len=8)
+        gpu = circuits.find_induction_circuit(_model(depth=2), mode=mode, n_batch=4, half_len=8, device="cuda")
+        assert np.allclose(gpu["k_composition"], cpu["k_composition"], atol=1e-4)
+        assert gpu["induction_head"] == cpu["induction_head"] and gpu["prev_token_head"] == cpu["prev_token_head"]
+        base, heads, _ = ablate_heads.ablation_study(_model(depth=2).to("cuda"), "decoding", [0, 2], 4, mode, "cuda", data_seed=0, mean_samples=8)
+        assert set(base) == {0, 2} and len(heads) == 4
+    clean, corrupt = circuits.make_patching_pairs("decoding", 6, n_shots=2, seed=0)
+    res = activation_patching.patching_study(_model(depth=2).to("cuda"), clean, corrupt, device="cuda", window=24, min_gap=0.0)
+    assert np.asarray(res["head_logprob"]).shape == (2, 2)
+
+
 def test_patching_study_sanity():
     import activation_patching
     m = _model(depth=2, n_heads=2)
