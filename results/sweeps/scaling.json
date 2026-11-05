@@ -1,0 +1,471 @@
+{
+  "meta": {
+    "seed": null,
+    "config": null,
+    "task": null,
+    "git_commit": "2ba0b0f6880ba0d913dcc3c61a1b8aa6f5804fa5",
+    "git_dirty": false,
+    "torch_version": "2.9.1+cu130",
+    "timestamp": "2026-11-05T11:53:51+00:00",
+    "sweep": "scaling",
+    "train_args": [],
+    "argv": [
+      "--sweep",
+      "scaling",
+      "--tasks",
+      "decoding"
+    ]
+  },
+  "runs": [
+    {
+      "seed": 0,
+      "config": "tt-2k",
+      "task": "decoding",
+      "done": false,
+      "trained": false,
+      "status": "ok",
+      "returncode": 0,
+      "seconds": 152.0
+    },
+    {
+      "seed": 0,
+      "config": "tt-5k",
+      "task": "decoding",
+      "done": false,
+      "trained": false,
+      "status": "ok",
+      "returncode": 0,
+      "seconds": 143.9
+    },
+    {
+      "seed": 0,
+      "config": "tt-9k",
+      "task": "decoding",
+      "done": false,
+      "trained": false,
+      "status": "ok",
+      "returncode": 0,
+      "seconds": 174.4
+    },
+    {
+      "seed": 0,
+      "config": "tt-14k",
+      "task": "decoding",
+      "done": false,
+      "trained": false,
+      "status": "ok",
+      "returncode": 0,
+      "seconds": 174.8
+    },
+    {
+      "seed": 0,
+      "config": "tt-26k",
+      "task": "decoding",
+      "done": false,
+      "trained": false,
+      "status": "ok",
+      "returncode": 0,
+      "seconds": 170.3
+    },
+    {
+      "seed": 0,
+      "config": "tt-92k",
+      "task": "decoding",
+      "done": false,
+      "trained": false,
+      "status": "ok",
+      "returncode": 0,
+      "seconds": 252.3
+    },
+    {
+      "seed": 0,
+      "config": "tt-141k",
+      "task": "decoding",
+      "done": false,
+      "trained": false,
+      "status": "ok",
+      "returncode": 0,
+      "seconds": 312.7
+    },
+    {
+      "seed": 0,
+      "config": "tt-808k",
+      "task": "decoding",
+      "done": false,
+      "trained": false,
+      "status": "ok",
+      "returncode": 0,
+      "seconds": 576.1
+    },
+    {
+      "seed": 0,
+      "config": "tt-3M",
+      "task": "decoding",
+      "done": false,
+      "trained": false,
+      "status": "ok",
+      "returncode": 0,
+      "seconds": 310.8
+    },
+    {
+      "seed": 1,
+      "config": "tt-2k",
+      "task": "decoding",
+      "done": false,
+      "trained": false,
+      "status": "ok",
+      "returncode": 0,
+      "seconds": 140.5
+    },
+    {
+      "seed": 1,
+      "config": "tt-5k",
+      "task": "decoding",
+      "done": false,
+      "trained": false,
+      "status": "ok",
+      "returncode": 0,
+      "seconds": 138.1
+    },
+    {
+      "seed": 1,
+      "config": "tt-9k",
+      "task": "decoding",
+      "done": false,
+      "trained": false,
+      "status": "ok",
+      "returncode": 0,
+      "seconds": 175.1
+    },
+    {
+      "seed": 1,
+      "config": "tt-14k",
+      "task": "decoding",
+      "done": false,
+      "trained": false,
+      "status": "ok",
+      "returncode": 0,
+      "seconds": 175.4
+    },
+    {
+      "seed": 1,
+      "config": "tt-26k",
+      "task": "decoding",
+      "done": false,
+      "trained": false,
+      "status": "ok",
+      "returncode": 0,
+      "seconds": 174.9
+    },
+    {
+      "seed": 1,
+      "config": "tt-92k",
+      "task": "decoding",
+      "done": false,
+      "trained": false,
+      "status": "ok",
+      "returncode": 0,
+      "seconds": 249.5
+    },
+    {
+      "seed": 1,
+      "config": "tt-141k",
+      "task": "decoding",
+      "done": false,
+      "trained": false,
+      "status": "ok",
+      "returncode": 0,
+      "seconds": 309.4
+    },
+    {
+      "seed": 1,
+      "config": "tt-808k",
+      "task": "decoding",
+      "done": false,
+      "trained": false,
+      "status": "ok",
+      "returncode": 0,
+      "seconds": 552.0
+    },
+    {
+      "seed": 1,
+      "config": "tt-3M",
+      "task": "decoding",
+      "done": false,
+      "trained": false,
+      "status": "ok",
+      "returncode": 0,
+      "seconds": 552.3
+    },
+    {
+      "seed": 2,
+      "config": "tt-2k",
+      "task": "decoding",
+      "done": false,
+      "trained": false,
+      "status": "ok",
+      "returncode": 0,
+      "seconds": 139.9
+    },
+    {
+      "seed": 2,
+      "config": "tt-5k",
+      "task": "decoding",
+      "done": false,
+      "trained": false,
+      "status": "ok",
+      "returncode": 0,
+      "seconds": 140.0
+    },
+    {
+      "seed": 2,
+      "config": "tt-9k",
+      "task": "decoding",
+      "done": false,
+      "trained": false,
+      "status": "ok",
+      "returncode": 0,
+      "seconds": 173.6
+    },
+    {
+      "seed": 2,
+      "config": "tt-14k",
+      "task": "decoding",
+      "done": false,
+      "trained": false,
+      "status": "ok",
+      "returncode": 0,
+      "seconds": 173.5
+    },
+    {
+      "seed": 2,
+      "config": "tt-26k",
+      "task": "decoding",
+      "done": false,
+      "trained": false,
+      "status": "ok",
+      "returncode": 0,
+      "seconds": 176.0
+    },
+    {
+      "seed": 2,
+      "config": "tt-92k",
+      "task": "decoding",
+      "done": false,
+      "trained": false,
+      "status": "ok",
+      "returncode": 0,
+      "seconds": 254.9
+    },
+    {
+      "seed": 2,
+      "config": "tt-141k",
+      "task": "decoding",
+      "done": false,
+      "trained": false,
+      "status": "ok",
+      "returncode": 0,
+      "seconds": 311.4
+    },
+    {
+      "seed": 2,
+      "config": "tt-808k",
+      "task": "decoding",
+      "done": false,
+      "trained": false,
+      "status": "ok",
+      "returncode": 0,
+      "seconds": 598.7
+    },
+    {
+      "seed": 2,
+      "config": "tt-3M",
+      "task": "decoding",
+      "done": false,
+      "trained": false,
+      "status": "ok",
+      "returncode": 0,
+      "seconds": 709.7
+    },
+    {
+      "seed": 3,
+      "config": "tt-2k",
+      "task": "decoding",
+      "done": false,
+      "trained": false,
+      "status": "ok",
+      "returncode": 0,
+      "seconds": 140.4
+    },
+    {
+      "seed": 3,
+      "config": "tt-5k",
+      "task": "decoding",
+      "done": false,
+      "trained": false,
+      "status": "ok",
+      "returncode": 0,
+      "seconds": 139.6
+    },
+    {
+      "seed": 3,
+      "config": "tt-9k",
+      "task": "decoding",
+      "done": false,
+      "trained": false,
+      "status": "ok",
+      "returncode": 0,
+      "seconds": 175.1
+    },
+    {
+      "seed": 3,
+      "config": "tt-14k",
+      "task": "decoding",
+      "done": false,
+      "trained": false,
+      "status": "ok",
+      "returncode": 0,
+      "seconds": 176.9
+    },
+    {
+      "seed": 3,
+      "config": "tt-26k",
+      "task": "decoding",
+      "done": false,
+      "trained": false,
+      "status": "ok",
+      "returncode": 0,
+      "seconds": 175.9
+    },
+    {
+      "seed": 3,
+      "config": "tt-92k",
+      "task": "decoding",
+      "done": false,
+      "trained": false,
+      "status": "ok",
+      "returncode": 0,
+      "seconds": 249.7
+    },
+    {
+      "seed": 3,
+      "config": "tt-141k",
+      "task": "decoding",
+      "done": false,
+      "trained": false,
+      "status": "ok",
+      "returncode": 0,
+      "seconds": 313.4
+    },
+    {
+      "seed": 3,
+      "config": "tt-808k",
+      "task": "decoding",
+      "done": false,
+      "trained": false,
+      "status": "ok",
+      "returncode": 0,
+      "seconds": 620.8
+    },
+    {
+      "seed": 3,
+      "config": "tt-3M",
+      "task": "decoding",
+      "done": false,
+      "trained": false,
+      "status": "ok",
+      "returncode": 0,
+      "seconds": 418.8
+    },
+    {
+      "seed": 4,
+      "config": "tt-2k",
+      "task": "decoding",
+      "done": false,
+      "trained": false,
+      "status": "ok",
+      "returncode": 0,
+      "seconds": 136.8
+    },
+    {
+      "seed": 4,
+      "config": "tt-5k",
+      "task": "decoding",
+      "done": false,
+      "trained": false,
+      "status": "ok",
+      "returncode": 0,
+      "seconds": 139.2
+    },
+    {
+      "seed": 4,
+      "config": "tt-9k",
+      "task": "decoding",
+      "done": false,
+      "trained": false,
+      "status": "ok",
+      "returncode": 0,
+      "seconds": 174.0
+    },
+    {
+      "seed": 4,
+      "config": "tt-14k",
+      "task": "decoding",
+      "done": false,
+      "trained": false,
+      "status": "ok",
+      "returncode": 0,
+      "seconds": 171.1
+    },
+    {
+      "seed": 4,
+      "config": "tt-26k",
+      "task": "decoding",
+      "done": false,
+      "trained": false,
+      "status": "ok",
+      "returncode": 0,
+      "seconds": 174.2
+    },
+    {
+      "seed": 4,
+      "config": "tt-92k",
+      "task": "decoding",
+      "done": false,
+      "trained": false,
+      "status": "ok",
+      "returncode": 0,
+      "seconds": 249.4
+    },
+    {
+      "seed": 4,
+      "config": "tt-141k",
+      "task": "decoding",
+      "done": false,
+      "trained": false,
+      "status": "ok",
+      "returncode": 0,
+      "seconds": 312.4
+    },
+    {
+      "seed": 4,
+      "config": "tt-808k",
+      "task": "decoding",
+      "done": false,
+      "trained": false,
+      "status": "ok",
+      "returncode": 0,
+      "seconds": 435.1
+    },
+    {
+      "seed": 4,
+      "config": "tt-3M",
+      "task": "decoding",
+      "done": false,
+      "trained": false,
+      "status": "ok",
+      "returncode": 0,
+      "seconds": 523.9
+    }
+  ]
+}
