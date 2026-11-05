@@ -1,3 +1,4 @@
+import math
 import torch
 import json
 import os
@@ -28,19 +29,29 @@ from src.evaluation.probes import (
     evaluate_generalization, 
     generate_analysis_summary
 )
-from src.utils import get_task_vocab
+from src.utils import get_task_vocab, set_seed
+from src.runs import DEFAULT_SEED, EVAL_SEED, resolve_checkpoint_dir, find_checkpoint, results_dir, build_run_meta
+from src.evaluation.circuits import preserved_rng
 
 
 # --- Core Evaluation Functions ---
 
 def evaluate_model(model, dataset, task, batch_size=32, max_len=256, device='cpu', model_scale=None, json_path=None):
-    """Standard Exact Match and Token Accuracy evaluation."""
+    """
+    Standard Exact Match and Token Accuracy evaluation, plus the teacher-forced
+    log-probability of the correct answer (natural log, answer tokens incl. the closing newline):
+    avg_answer_logprob = mean over items of sum_t log p(a_t | prompt, a_<t)  (log p of the whole answer)
+    avg_token_logprob  = mean over items of the per-token mean of the same terms
+    avg_answer_prob    = mean over items of p(answer) = exp(answer log-prob)
+    These are continuous counterparts of exact match (cf. Schaeffer et al., "emergence" as a metric artifact).
+    """
     stoi, itos = model.stoi, model.itos
     model.eval()
     
     total_exact_matches = 0
     total_tokens, correct_tokens = 0, 0
     total_edit_distance = 0
+    total_logprob, total_token_logprob, total_prob, n_scored = 0.0, 0.0, 0.0, 0
     
     with torch.no_grad():
         for i in range(0, len(dataset), batch_size):
@@ -55,6 +66,7 @@ def evaluate_model(model, dataset, task, batch_size=32, max_len=256, device='cpu
             padded = torch.tensor([s + [0]*(max_batch_len - len(s)) for s in full_seqs]).to(device)
             logits = model(padded[:, :-1])
             tgt = padded[:, 1:]
+            log_probs = torch.log_softmax(logits.float(), dim=-1)
             
             for b_idx in range(len(batch)):
                 start, end = max(0, prompt_lens[b_idx] - 1), len(full_seqs[b_idx]) - 1
@@ -63,6 +75,13 @@ def evaluate_model(model, dataset, task, batch_size=32, max_len=256, device='cpu
                     actual = tgt[b_idx, start:end]
                     correct_tokens += (pred == actual).sum().item()
                     total_tokens += (end - start)
+
+                    # Teacher-forced log-probability of the correct answer tokens
+                    ans_lp = log_probs[b_idx, start:end].gather(-1, actual[:, None]).sum().item()
+                    total_logprob += ans_lp
+                    total_token_logprob += ans_lp / (end - start)
+                    total_prob += math.exp(ans_lp)
+                    n_scored += 1
                     
                     # Greedy generation for exact match and edit distance
                     gen_toks = padded[b_idx, :prompt_lens[b_idx]].tolist()
@@ -89,6 +108,10 @@ def evaluate_model(model, dataset, task, batch_size=32, max_len=256, device='cpu
         "exact_match_accuracy": (total_exact_matches / len(dataset)) * 100,
         "token_accuracy": (correct_tokens / total_tokens) * 100 if total_tokens > 0 else 0,
         "avg_edit_distance": total_edit_distance / len(dataset) if len(dataset) > 0 else 0,
+        "avg_answer_logprob": total_logprob / n_scored if n_scored > 0 else None,
+        "avg_token_logprob": total_token_logprob / n_scored if n_scored > 0 else None,
+        "avg_answer_prob": total_prob / n_scored if n_scored > 0 else None,
+        "n_samples": len(dataset),
     }
 
     if json_path and model_scale:
@@ -106,7 +129,7 @@ def evaluate_model(model, dataset, task, batch_size=32, max_len=256, device='cpu
 
     return results
 
-def save_raw_predictions(model, dataset, task, model_scale, device='cpu', n_samples=20, suffix=""):
+def save_raw_predictions(model, dataset, task, model_scale, device='cpu', n_samples=20, suffix="", results_root="results", meta=None):
     """Saves raw prompts and model outputs to a JSON file for manual inspection."""
     stoi, itos = model.stoi, model.itos
     model.eval()
@@ -120,8 +143,8 @@ def save_raw_predictions(model, dataset, task, model_scale, device='cpu', n_samp
     with torch.no_grad():
         for item in samples:
             prompt_text = item['prompt']
-            if task == "mapping":
-                rule_family_idx = item['rule_family_idx']
+            # Only present when a rule family was sampled (rule_diversity / family OOD)
+            rule_family_idx = item.get('rule_family_idx')
             expected_answer = item['answer'].strip()
             
             p_toks = [stoi.get(c, 0) for c in prompt_text]
@@ -147,71 +170,82 @@ def save_raw_predictions(model, dataset, task, model_scale, device='cpu', n_samp
                 "extracted_answer": extracted_answer,
                 "is_correct": extracted_answer == expected_answer,
             }
-            if task == "mapping":
+            if task == "mapping" and rule_family_idx is not None:
                 prediction["rule_family_idx"] = rule_family_idx
             predictions.append(prediction)
             
-    save_dir = "results/evaluation/raw_predictions"
+    save_dir = os.path.join(results_root, "evaluation", "raw_predictions")
     os.makedirs(save_dir, exist_ok=True)
     filename = f"{task}_{model_scale}_{suffix}.json" if suffix else f"{task}_{model_scale}.json"
-    save_path = f"{save_dir}/{filename}"
-    
+    save_path = os.path.join(save_dir, filename)
+
     with open(save_path, "w") as f:
-        json.dump(predictions, f, indent=2)
+        json.dump({"meta": meta or {}, "predictions": predictions}, f, indent=2)
     print(f"  Raw predictions logged to {save_path}")
 
 
 # --- Main Entry Point ---
 
-def run_suite(model_scale, task, device='cpu', step=None, 
-              digit_level=False, rule_diversity=False, 
+def run_suite(model_scale, task, device='cpu', step=None,
+              digit_level=False, rule_diversity=False,
               mapping_ood_type='extrapolation', decoding_reversal=False,
-              hard_icl=False, exclude_family_idx=None):
-    print(f"\n--- Running Evaluation Suite: {model_scale} | Task: {task} ---")
+              hard_icl=False, exclude_family_idx=None, seed=DEFAULT_SEED, flags=None, eval_seed=EVAL_SEED):
+    """
+    Full evaluation of one (config, task, seed) run. Every evaluation set is drawn after
+    set_seed(eval_seed), so standalone and in-training evaluation see identical prompts and all
+    training seeds are scored on the same prompts. The caller's RNG state is restored afterwards.
+    """
+    with preserved_rng():
+        set_seed(eval_seed)
+        return _run_suite(model_scale, task, device=device, step=step, digit_level=digit_level,
+                          rule_diversity=rule_diversity, mapping_ood_type=mapping_ood_type,
+                          decoding_reversal=decoding_reversal, hard_icl=hard_icl,
+                          exclude_family_idx=exclude_family_idx, seed=seed, flags=flags, eval_seed=eval_seed)
+
+
+def _run_suite(model_scale, task, device='cpu', step=None,
+               digit_level=False, rule_diversity=False,
+               mapping_ood_type='extrapolation', decoding_reversal=False,
+               hard_icl=False, exclude_family_idx=None, seed=DEFAULT_SEED, flags=None, eval_seed=EVAL_SEED):
+    print(f"\n--- Running Evaluation Suite: {model_scale} | Task: {task} | Seed: {seed} | Eval seed: {eval_seed} ---")
     cfg = config(model_scale)
-    
+
     # Vocabulary setup (consistent with training)
     stoi, itos = get_task_vocab(task)
-    
+
     model = TinyTransformer(
         vocab_size=len(stoi), dim=cfg['dim'], depth=cfg['depth'], n_heads=cfg['n_heads'],
         stoi=stoi, itos=itos, configkey=model_scale, mlp_dim=cfg['mlp_dim'],
         max_len=cfg.get('max_len', 256), use_rope=True
     ).to(device)
-    
-    ckpt_dir = f"checkpoints/{task}/{model_scale}/"
-    
-    # Smart Checkpoint Loading
-    target_ckpt = None
-    if step:
-        target_ckpt = os.path.join(ckpt_dir, f"model-step-{step}.pt")
-    else:
-        # Check for model_best_icl.pt, then model_best.pt, then model_latest.pt, then highest step
-        options = [
-            os.path.join(ckpt_dir, "model_best_icl.pt"),
-            os.path.join(ckpt_dir, "model_best.pt"),
-            os.path.join(ckpt_dir, "model_latest.pt")
-        ]
-        for opt in options:
-            if os.path.exists(opt):
-                target_ckpt = opt
-                break
-        
-        if not target_ckpt:
-            ckpts = glob.glob(f"{ckpt_dir}model-step-*.pt")
-            if ckpts:
-                target_ckpt = max(ckpts, key=lambda x: int(re.search(r"model-step-(\d+)", x).group(1)))
+
+    # Seeded layout checkpoints/{task}/{config}/seed{N}/ (falls back to the legacy dir for the default seed)
+    ckpt_dir = resolve_checkpoint_dir(task, model_scale, seed)
+
+    # Smart Checkpoint Loading: specific step, else best ICL -> best loss -> latest -> highest step
+    target_ckpt = find_checkpoint(ckpt_dir, step=step)
 
     if not target_ckpt or not os.path.exists(target_ckpt):
         print(f"Skipping: No suitable checkpoint found in {ckpt_dir}"); return
-    
+
     print(f"Loading checkpoint: {target_ckpt}")
     model.load_state_dict(torch.load(target_ckpt, map_location=device))
-    
+
+    # All outputs of this run go under results/seed{N}/
+    res_dir = results_dir(seed)
+    eval_glob = os.path.join(res_dir, "evaluation", "suite_*.json")
+    plots_dir = os.path.join(res_dir, "plots")
+    meta = build_run_meta(
+        seed, configkey=model_scale, task=task, flags=flags,
+        checkpoint=target_ckpt, step=step, eval_seed=eval_seed, digit_level=digit_level, rule_diversity=rule_diversity,
+        mapping_ood_type=mapping_ood_type, decoding_reversal=decoding_reversal,
+        hard_icl=hard_icl, exclude_family_idx=exclude_family_idx
+    )
+
     flip_score, _ = evaluate_label_flipping(model, task, device=device, hard_icl=hard_icl)
     max_induction = probe_induction_heads(model, task, device)
     # Automatically generate induction head heatmap
-    plot_induction_heads(model, model_scale, task, device=device)
+    plot_induction_heads(model, model_scale, task, device=device, output_dir=os.path.join(plots_dir, "induction_heads"))
     lcs = calculate_lcs(model, task, device=device, digit_level=digit_level)
     noise_results = evaluate_noise_robustness(model, task, device=device, digit_level=digit_level, rule_diversity=rule_diversity, hard_icl=hard_icl)
     generalization_results = evaluate_generalization(
@@ -220,17 +254,20 @@ def run_suite(model_scale, task, device='cpu', step=None,
         mapping_ood_type=mapping_ood_type, decoding_reversal=decoding_reversal,
         hard_icl=hard_icl, exclude_family_idx=exclude_family_idx
     )
-    
+
     results = {
         "model_scale": model_scale,
         "task": task,
+        "seed": seed,
+        "eval_seed": eval_seed,
         "checkpoint": os.path.basename(target_ckpt),
         "lcs_score": lcs,
         "induction_score": max_induction,
         **evaluate_icl_scaling(model, task, evaluate_model, device=device, digit_level=digit_level, rule_diversity=rule_diversity, hard_icl=hard_icl),
         "flip_score": flip_score,
         **noise_results,
-        **generalization_results
+        **generalization_results,
+        "meta": meta
     }
 
     # --- Logging Raw Predictions ---
@@ -241,8 +278,8 @@ def run_suite(model_scale, task, device='cpu', step=None,
         mapping_ood_type=mapping_ood_type, decoding_reversal=decoding_reversal,
         hard_icl=hard_icl, exclude_family_idx=exclude_family_idx
     ).build_dataset(return_answer=True)
-    save_raw_predictions(model, logging_ds_id, task, model_scale, device=device, suffix="id")
-    
+    save_raw_predictions(model, logging_ds_id, task, model_scale, device=device, suffix="id", results_root=res_dir, meta=meta)
+
     # 2. Out-of-Distribution (OOD) samples
     logging_ds_ood = SyntheticICLDataset(
         task=task, n_samples=50, n_context=5, is_ood=True,
@@ -250,10 +287,10 @@ def run_suite(model_scale, task, device='cpu', step=None,
         mapping_ood_type=mapping_ood_type, decoding_reversal=decoding_reversal,
         hard_icl=hard_icl, rule_family_idx=exclude_family_idx
     ).build_dataset(return_answer=True)
-    save_raw_predictions(model, logging_ds_ood, task, model_scale, device=device, suffix="ood")
-    
+    save_raw_predictions(model, logging_ds_ood, task, model_scale, device=device, suffix="ood", results_root=res_dir, meta=meta)
+
     # 1. Standard Suite Results
-    save_path = f"results/evaluation/suite_{task}.json"
+    save_path = os.path.join(res_dir, "evaluation", f"suite_{task}.json")
     os.makedirs(os.path.dirname(save_path), exist_ok=True)
     all_data = {}
     if os.path.exists(save_path):
@@ -262,36 +299,39 @@ def run_suite(model_scale, task, device='cpu', step=None,
     # Sort correctly by parameter count before saving
     all_data = {k: all_data[k] for k in sorted(all_data.keys(), key=parse_params)}
     with open(save_path, "w") as f: json.dump(all_data, f, indent=2)
-    
+
     # 2. Emergence Results (consolidated for all tasks/scales as expected by visualize.py)
-    emergence_path = "results/icl_emergence_results.json"
+    emergence_path = os.path.join(res_dir, "icl_emergence_results.json")
     emerg_data = {}
     if os.path.exists(emergence_path):
         with open(emergence_path, "r") as f: emerg_data = json.load(f)
-    
+
     if task not in emerg_data: emerg_data[task] = {}
     emerg_data[task][model_scale] = {
         "flip_score": flip_score,
         "lcs_score": lcs,
-        "max_induction_score": max_induction
+        "max_induction_score": max_induction,
+        "seed": seed,
+        "meta": meta
     }
     # Sort tasks and scales correctly by parameter count
     emerg_data[task] = {k: emerg_data[task][k] for k in sorted(emerg_data[task].keys(), key=parse_params)}
     with open(emergence_path, "w") as f: json.dump(emerg_data, f, indent=2)
-    
+
     # 3. Generate analysis summary
-    generate_analysis_summary(emerg_data)
-    
+    generate_analysis_summary(emerg_data, results_dir=res_dir)
+
     print(f"Results saved to {save_path}")
-    for k, v in results.items(): print(f"  {k}: {v}")
-    
+    for k, v in results.items():
+        if k != "meta": print(f"  {k}: {v}")
+
     # Automatically update scaling plots
     print("  Updating scaling plots...")
-    plot_model_scaling_metrics()
+    plot_model_scaling_metrics(results_path=eval_glob, output_dir=plots_dir)
 
     # Update consolidated noise JSON for this task with the current model's noise results
     try:
-        noise_out = f"results/evaluation/noise_robustness_{task}.json"
+        noise_out = os.path.join(res_dir, "evaluation", f"noise_robustness_{task}.json")
         consolidated = {}
         if os.path.exists(noise_out):
             with open(noise_out, 'r') as f:
@@ -313,6 +353,7 @@ def run_suite(model_scale, task, device='cpu', step=None,
 
             if model_map:
                 consolidated[model_scale] = {kk: model_map[kk] for kk in sorted(model_map.keys(), key=lambda x: float(x))}
+                consolidated[model_scale]["meta"] = meta
                 # Sort consolidated by model scale correctly
                 consolidated = {k: consolidated[k] for k in sorted(consolidated.keys(), key=parse_params)}
                 os.makedirs(os.path.dirname(noise_out), exist_ok=True)
@@ -325,12 +366,12 @@ def run_suite(model_scale, task, device='cpu', step=None,
     # Generate noise robustness plot for this task (safe to call repeatedly)
     try:
         print("\nGenerating plots...")
-        plot_training_progress()
-        plot_icl_results()
-        plot_emergence_results()
-        plot_model_scaling_metrics()
-        plot_noise_robustness()
-        plot_ood_accuracy()
+        plot_training_progress(log_dir=os.path.join(res_dir, "logs"), output_dir=plots_dir)
+        plot_icl_results(results_path=eval_glob, output_dir=plots_dir)
+        plot_emergence_results(results_path=emergence_path, output_dir=plots_dir)
+        plot_model_scaling_metrics(results_path=eval_glob, output_dir=plots_dir)
+        plot_noise_robustness(results_path=eval_glob, output_dir=plots_dir)
+        plot_ood_accuracy(results_path=eval_glob, output_dir=plots_dir)
     except Exception as e:
         print(f"  Warning: failed to generate plots: {e}")
 
@@ -341,29 +382,37 @@ if __name__ == "__main__":
         if os.path.exists(venv_exe):
             print(f"  --> Redirecting to Virtual Environment: {venv_exe}")
             os.environ['PYTHONPATH'] = os.getcwd()
-            subprocess.run([venv_exe] + sys.argv)
-            sys.exit(0)
+            sys.exit(subprocess.run([venv_exe] + sys.argv).returncode)
 
     parser = argparse.ArgumentParser()
     parser.add_argument("--configs", nargs="+", default=['tt-8k', 'tt-26k', 'tt-150k'])
     parser.add_argument("--tasks", nargs="+", default=['addition', 'arithmetic_symbolic', 'mapping', 'decoding'])
     parser.add_argument("--step", type=int, default=None, help="Evaluate a specific step.")
-    
+
     # Generalization-V2 Flags
     parser.add_argument("--digit_level", action="store_true", help="Use digit-level formatting for addition.")
     parser.add_argument("--rule_diversity", action="store_true", help="Enable rule diversity for mapping.")
     parser.add_argument("--mapping_ood_type", type=str, choices=['exponential', 'extrapolation', 'modulo'], default='extrapolation', help="OOD type for mapping.")
     parser.add_argument("--decoding_reversal", action="store_true", help="Enable soft reversal for decoding OOD.")
     parser.add_argument("--hard_icl", action="store_true", help="Enable strict ICL mode with symbolic ops and jitter.")
-    
+
+    # Reproducibility
+    parser.add_argument("--seed", type=int, default=DEFAULT_SEED, help="Seed of the training run to evaluate (checkpoints/{task}/{config}/seed{N}/).")
+    parser.add_argument("--seeds", type=int, nargs="+", default=None, help="Evaluate several seeds (overrides --seed).")
+    parser.add_argument("--eval_seed", type=int, default=EVAL_SEED, help="Seed for the evaluation prompts (shared by all training seeds).")
+    parser.add_argument("--exclude_family_idx", type=int, default=None, help="Rule family excluded in training (match the training run).")
+
     args = parser.parse_args()
-    
+
     device = 'cuda' if torch.cuda.is_available() else 'cpu'
-    for task in args.tasks:
-        for cfg in args.configs:
-            run_suite(
-                cfg, task, device, step=args.step,
-                digit_level=args.digit_level, rule_diversity=args.rule_diversity,
-                mapping_ood_type=args.mapping_ood_type, decoding_reversal=args.decoding_reversal,
-                hard_icl=args.hard_icl
-            )
+    seeds = args.seeds if args.seeds else [args.seed]
+    for seed in seeds:
+        for task in args.tasks:
+            for cfg in args.configs:
+                run_suite(
+                    cfg, task, device, step=args.step,
+                    digit_level=args.digit_level, rule_diversity=args.rule_diversity,
+                    mapping_ood_type=args.mapping_ood_type, decoding_reversal=args.decoding_reversal,
+                    hard_icl=args.hard_icl, exclude_family_idx=args.exclude_family_idx,
+                    seed=seed, flags=args, eval_seed=args.eval_seed
+                )

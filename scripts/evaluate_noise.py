@@ -14,8 +14,9 @@ from src.configs.model_configs import config
 from src.model.tiny_transformer import TinyTransformer
 from src.evaluation.probes import evaluate_noise_robustness
 from src.utils import get_task_vocab
+from src.runs import DEFAULT_SEED, resolve_checkpoint_dir, find_checkpoint, results_dir, build_run_meta
 
-def plot_noise_robustness(task_results, task):
+def plot_noise_robustness(task_results, task, plots_root="results/plots"):
     """Plot noise robustness results."""
     plt.figure(figsize=(10, 6))
     
@@ -52,7 +53,7 @@ def plot_noise_robustness(task_results, task):
     plt.legend(title="Model Scale", bbox_to_anchor=(1.05, 1), loc='upper left')
     
     # Save the plot
-    task_dir = f"results/plots/{task}"
+    task_dir = os.path.join(plots_root, task)
     os.makedirs(task_dir, exist_ok=True)
     plt.savefig(f"{task_dir}/noise_robustness.png", dpi=300, bbox_inches="tight")
     print(f"\nSaved plot to {task_dir}/noise_robustness.png")
@@ -66,7 +67,9 @@ if __name__ == "__main__":
     parser.add_argument("--samples", type=int, default=200)
     parser.add_argument("--digit_level", action="store_true", help="Use digit-level formatting for addition (spaces between digits).")
     parser.add_argument("--rule_diversity", action="store_true", help="Enable rule diversity for mapping tasks.")
+    parser.add_argument("--seed", type=int, default=DEFAULT_SEED, help="Seed of the training run (checkpoints/{task}/{config}/seed{N}/).")
     args = parser.parse_args()
+    res_dir = results_dir(args.seed)
     
     device = 'cuda' if torch.cuda.is_available() else 'cpu'
     noise_ratios = [0.0, 0.2, 0.4, 0.6, 0.8, 1.0]
@@ -86,17 +89,8 @@ if __name__ == "__main__":
                 max_len=model_cfg.get('max_len', 256), use_rope=True
             ).to(device)
             
-            ckpt_dir = f"checkpoints/{task}/{configkey}/"
-            target_ckpt = None
-            if args.step:
-                target_ckpt = os.path.join(ckpt_dir, f"model-step-{args.step}.pt")
-            else:
-                options = [os.path.join(ckpt_dir, "model_best.pt"), os.path.join(ckpt_dir, "model_latest.pt")]
-                for opt in options:
-                    if os.path.exists(opt): target_ckpt = opt; break
-                if not target_ckpt:
-                    ckpts = glob.glob(f"{ckpt_dir}model-step-*.pt")
-                    if ckpts: target_ckpt = max(ckpts, key=lambda x: int(re.search(r"model-step-(\d+)", x).group(1)))
+            ckpt_dir = resolve_checkpoint_dir(task, configkey, args.seed)
+            target_ckpt = find_checkpoint(ckpt_dir, step=args.step, preferred=("model_best.pt", "model_latest.pt"))
 
             if not target_ckpt or not os.path.exists(target_ckpt):
                 print(f"Skipping: No checkpoint found in {ckpt_dir}"); continue
@@ -109,10 +103,10 @@ if __name__ == "__main__":
                 n_context=5, device=device, digit_level=args.digit_level, rule_diversity=args.rule_diversity
             )
             print(f"Raw noise results for {configkey}: {raw_results}")
-            all_results[configkey] = raw_results
+            all_results[configkey] = {**raw_results, "meta": build_run_meta(args.seed, configkey=configkey, task=task, flags=args, checkpoint=target_ckpt)}
             
         if all_results:
-            save_path = f"results/evaluation/noise_robustness_{task}.json"
+            save_path = os.path.join(res_dir, "evaluation", f"noise_robustness_{task}.json")
             os.makedirs(os.path.dirname(save_path), exist_ok=True)
             with open(save_path, "w") as f: json.dump(all_results, f, indent=2)
-            plot_noise_robustness(all_results, task)
+            plot_noise_robustness(all_results, task, plots_root=os.path.join(res_dir, "plots"))

@@ -18,9 +18,12 @@ from src.dataset.synthetic_dataset import SyntheticICLDataset
 from src.evaluation.metrics import calculate_lcs, probe_induction_heads
 from src.evaluation.probes import evaluate_label_flipping, generate_analysis_summary
 from src.utils import get_task_vocab
+from src.runs import DEFAULT_SEED, resolve_checkpoint_dir, find_checkpoint, results_dir as seed_results_dir, build_run_meta
 
-def run_emergence_evaluation(configs, tasks, step=None, results_dir="results"):
+def run_emergence_evaluation(configs, tasks, step=None, results_dir=None, seed=DEFAULT_SEED):
     device = 'cuda' if torch.cuda.is_available() else 'cpu'
+    if results_dir is None:
+        results_dir = seed_results_dir(seed)
     os.makedirs(results_dir, exist_ok=True)
     
     all_results = {task: {} for task in tasks}
@@ -40,17 +43,8 @@ def run_emergence_evaluation(configs, tasks, step=None, results_dir="results"):
                 max_len=cfg.get('max_len', 256), use_rope=True
             ).to(device)
             
-            ckpt_dir = f"checkpoints/{task}/{model_scale}/"
-            target_ckpt = None
-            if step:
-                target_ckpt = os.path.join(ckpt_dir, f"model-step-{step}.pt")
-            else:
-                options = [os.path.join(ckpt_dir, "model_best.pt"), os.path.join(ckpt_dir, "model_latest.pt")]
-                for opt in options:
-                    if os.path.exists(opt): target_ckpt = opt; break
-                if not target_ckpt:
-                    ckpts = glob.glob(f"{ckpt_dir}model-step-*.pt")
-                    if ckpts: target_ckpt = max(ckpts, key=lambda x: int(re.search(r"model-step-(\d+)", x).group(1)))
+            ckpt_dir = resolve_checkpoint_dir(task, model_scale, seed)
+            target_ckpt = find_checkpoint(ckpt_dir, step=step, preferred=("model_best.pt", "model_latest.pt"))
 
             if not target_ckpt or not os.path.exists(target_ckpt):
                 print(f"    No suitable checkpoint found in {ckpt_dir}, skipping.")
@@ -67,7 +61,9 @@ def run_emergence_evaluation(configs, tasks, step=None, results_dir="results"):
                 "flip_score": flip_score,
                 "flip_predictions": flip_preds,
                 "max_induction_score": induction_score,
-                "lcs_score": lcs_score
+                "lcs_score": lcs_score,
+                "seed": seed,
+                "meta": build_run_meta(seed, configkey=model_scale, task=task, checkpoint=target_ckpt, step=step)
             }
 
     # Save Results
@@ -83,6 +79,7 @@ if __name__ == "__main__":
     parser.add_argument("--configs", nargs="+", default=['tt-8k', 'tt-26k', 'tt-150k'])
     parser.add_argument("--tasks", nargs="+", default=['addition', 'arithmetic_symbolic', 'mapping', 'decoding'])
     parser.add_argument("--step", type=int, default=None, help="Evaluate a specific step.")
+    parser.add_argument("--seed", type=int, default=DEFAULT_SEED, help="Seed of the training run (checkpoints/{task}/{config}/seed{N}/).")
     args = parser.parse_args()
     
-    run_emergence_evaluation(args.configs, args.tasks, step=args.step)
+    run_emergence_evaluation(args.configs, args.tasks, step=args.step, seed=args.seed)

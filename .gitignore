@@ -1,8 +1,9 @@
 .venv/
 checkpoint*/
+# Packaged checkpoint archives (upload to GitHub Releases / Hugging Face instead)
+dist/
 __pycache__/
 *.pyc
-result*/
 *.tex
 find_configs.py
 count_params.py

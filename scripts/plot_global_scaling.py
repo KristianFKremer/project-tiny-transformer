@@ -5,11 +5,20 @@ import matplotlib.pyplot as plt
 import glob
 import os
 import re
+import sys
+
+sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), '..')))
+from src.configs.model_configs import count_params
 
 # Use utility from project if possible, otherwise redefine
 def parse_params(scale):
     match = re.search(r'tt-(\d+)([kKmM]?)', scale)
-    if not match: return 0
+    if not match:
+        # Controlled-sweep names (tt-w{dim}-d{depth}) carry no size: use the exact parameter count
+        try:
+            return count_params(scale)
+        except (ValueError, KeyError):
+            return 0
     val = int(match.group(1))
     unit = match.group(2).lower()
     if unit == 'k': val *= 1000
@@ -84,24 +93,25 @@ def plot_global_scaling(results_dir="results/evaluation", output_dir="results/pl
     print(f"Global scaling {metric} plot saved to {output_path}")
 
 if __name__ == "__main__":
-    # Also check the dated results folder from early logs
-    target_dir = "results/evaluation"
-    if not glob.glob(os.path.join(target_dir, "suite_*.json")):
-        dated_dir = "results_20260328/evaluation"
-        if os.path.exists(dated_dir):
-            target_dir = dated_dir
-            print(f"Using dated results directory: {target_dir}")
-            
-    plot_global_scaling(results_dir=target_dir, metric="accuracy")
-    plot_global_scaling(results_dir=target_dir, metric="edit_distance")
+    import argparse
+    import sys
+    sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), '..')))
+    from src.runs import DEFAULT_SEED, resolve_results_dir
 
-if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description="Aggregate all task families into global scaling plots.")
+    parser.add_argument("--seed", type=int, default=DEFAULT_SEED, help="Seed whose results to plot (results/seed{N}/).")
+    parser.add_argument("--results_dir", type=str, default=None, help="Explicit results root (overrides --seed).")
+    args = parser.parse_args()
+
+    res_root = args.results_dir or resolve_results_dir(args.seed)
+    target_dir = os.path.join(res_root, "evaluation")
     # Also check the dated results folder from early logs
-    target_dir = "results/evaluation"
     if not glob.glob(os.path.join(target_dir, "suite_*.json")):
         dated_dir = "results_20260328/evaluation"
         if os.path.exists(dated_dir):
             target_dir = dated_dir
             print(f"Using dated results directory: {target_dir}")
-            
-    plot_global_scaling(results_dir=target_dir)
+
+    output_dir = os.path.join(res_root, "plots")
+    plot_global_scaling(results_dir=target_dir, output_dir=output_dir, metric="accuracy")
+    plot_global_scaling(results_dir=target_dir, output_dir=output_dir, metric="edit_distance")

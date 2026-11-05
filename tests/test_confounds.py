@@ -1,0 +1,193 @@
+"""Fast tests for Phase 2 (controlled width/depth configs, fixed LR, log-prob metrics, seed aggregation)."""
+import os
+import sys
+import csv
+import json
+import math
+
+import pytest
+import torch
+
+REPO_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
+sys.path.insert(0, REPO_ROOT)
+sys.path.insert(0, os.path.join(REPO_ROOT, "scripts"))
+
+from src.configs import model_configs as mc
+from src.configs.model_configs import config, count_params
+from src.utils import set_seed, get_task_vocab
+from src.model.tiny_transformer import TinyTransformer
+from src.evaluation.suite import evaluate_model
+from src.dataset.synthetic_dataset import SyntheticICLDataset
+import run_sweep
+import aggregate_seeds
+
+
+def _model(configkey, use_rope=True):
+    cfg = config(configkey)
+    stoi, itos = get_task_vocab("mapping")
+    return TinyTransformer(
+        vocab_size=len(stoi), dim=cfg['dim'], depth=cfg['depth'], n_heads=cfg['n_heads'],
+        stoi=stoi, itos=itos, configkey=configkey, mlp_dim=cfg['mlp_dim'],
+        dropout=cfg['dropout'], max_len=cfg['max_len'], use_rope=use_rope
+    )
+
+
+# --- Configs ---
+
+@pytest.mark.parametrize("key", ["tt-2k", "tt-49k", "tt-w8-d3", "tt-w128-d3", "tt-w64-d1", "tt-w64-d8"])
+def test_count_params_matches_model(key):
+    for rope in (True, False):
+        n = sum(p.numel() for p in _model(key, use_rope=rope).parameters())
+        assert count_params(key, use_rope=rope) == n
+
+
+def test_controlled_sweeps_vary_one_factor():
+    for configs, factor in ((mc.WIDTH_SWEEP_CONFIGS, "dim"), (mc.DEPTH_SWEEP_CONFIGS, "depth")):
+        cfgs = [config(k) for k in configs]
+        assert len({c[factor] for c in cfgs}) == len(cfgs)
+        for key in ("n_heads", "batch_size", "train_steps", "dropout", "learning_rate", "max_len", "lr_finder"):
+            assert len({c[key] for c in cfgs}) == 1, key
+        for c in cfgs:
+            assert c["mlp_dim"] == mc.CONTROLLED_BASE["mlp_ratio"] * c["dim"]
+            assert c["dim"] % c["n_heads"] == 0 and (c["dim"] // c["n_heads"]) % 2 == 0
+            assert c["lr_finder"] is False
+    assert {config(k)["depth"] for k in mc.WIDTH_SWEEP_CONFIGS} == {3}
+    assert {config(k)["dim"] for k in mc.DEPTH_SWEEP_CONFIGS} == {64}
+    assert [config(k)["dim"] for k in mc.WIDTH_SWEEP_CONFIGS] == [8, 16, 32, 64, 128]
+    assert [config(k)["depth"] for k in mc.DEPTH_SWEEP_CONFIGS] == list(range(1, 9))
+    # Old configs are untouched and still don't skip the LR finder
+    assert config("tt-5k")["depth"] == 2 and "lr_finder" not in config("tt-5k")
+
+
+def test_width_depth_sweeps_registered_with_fixed_lr():
+    for name, configs in (("width", mc.WIDTH_SWEEP_CONFIGS), ("depth", mc.DEPTH_SWEEP_CONFIGS)):
+        spec = run_sweep.SWEEPS[name]
+        assert spec["configs"] == configs and spec["seeds"] == [0, 1, 2, 3, 4]
+        assert "--no_lr_finder" in spec["train_args"]
+        cmd = run_sweep.build_command(run_sweep.Run(0, configs[0], "mapping"), "python", spec["train_args"])
+        assert "--no_lr_finder" in cmd
+
+
+def test_parse_params_handles_controlled_names():
+    from src.plots.visualize import parse_params
+    assert parse_params("tt-49k") == 49000  # nominal name-based value kept for old configs
+    assert parse_params("tt-w8-d3") == count_params("tt-w8-d3")
+    assert parse_params("not-a-config") == 0
+
+
+# --- Log-probability metrics ---
+
+def test_evaluate_model_logprob_matches_direct_computation():
+    set_seed(0)
+    model = _model("tt-2k")
+    ds = SyntheticICLDataset(task="mapping", n_samples=6, n_context=2).build_dataset(return_answer=True)
+    res = evaluate_model(model, ds, "mapping", batch_size=4, device="cpu")
+    for key in ("avg_answer_logprob", "avg_token_logprob", "avg_answer_prob", "exact_match_accuracy"):
+        assert key in res
+    stoi = model.stoi
+    direct = [model.answer_logprob([stoi.get(c, 0) for c in it['prompt']], [stoi.get(c, 0) for c in it['answer']]) for it in ds]
+    assert res["avg_answer_logprob"] == pytest.approx(sum(lp for lp, _ in direct) / len(ds), abs=1e-4)
+    assert res["avg_token_logprob"] == pytest.approx(sum(lp / n for lp, n in direct) / len(ds), abs=1e-4)
+    assert res["avg_answer_prob"] == pytest.approx(sum(math.exp(lp) for lp, _ in direct) / len(ds), abs=1e-6)
+    assert res["avg_answer_logprob"] < 0 and res["avg_answer_logprob"] <= res["avg_token_logprob"]
+
+
+def test_quick_icl_eval_logprob_and_fit_logs_it(tmp_path):
+    set_seed(0)
+    model = _model("tt-2k")
+    ds = SyntheticICLDataset(task="mapping", n_samples=4, n_context=2).build_dataset(return_answer=True)
+    acc = model.quick_icl_eval("mapping", model.stoi, model.itos, dataset=ds)
+    res = model.quick_icl_eval("mapping", model.stoi, model.itos, dataset=ds, return_logprob=True)
+    assert isinstance(acc, float) and res["accuracy"] == acc and res["answer_logprob"] < 0
+
+    def data_fn(bs):
+        x = torch.randint(1, 80, (bs, 17))
+        return x[:, :-1], x[:, 1:], torch.ones(bs, 16, dtype=torch.bool)
+    log_file = str(tmp_path / "log.json")
+    model.fit(data_fn, steps=3, batch_size=2, log_file=log_file,
+              icl_eval_fn=lambda dataset=None: model.quick_icl_eval("mapping", model.stoi, model.itos, dataset=dataset, return_logprob=True),
+              fixed_icl_val_ds=ds)
+    with open(log_file) as f:
+        metrics = json.load(f)["metrics"]
+    assert "icl_logprob" in metrics[-1]
+
+
+# --- Aggregation ---
+
+def test_estimate_threshold():
+    est = aggregate_seeds.estimate_threshold
+    # Geometric midpoint between 100 and 400 when crossing halfway
+    v, s = est([100, 400, 1600], [0, 50, 100], 25)
+    assert s == "crossed" and v == pytest.approx(200)
+    assert est([100, 400], [60, 90], 50) == (100.0, "at_or_below_min")
+    assert est([100, 400], [10, 20], 50) == (None, "not_reached")
+    # First crossing wins for non-monotonic curves
+    assert est([1, 2, 4, 8], [0, 100, 0, 100], 50)[0] == pytest.approx(math.sqrt(2))
+
+
+def _write_fake_suite(root, seed, task, accs_by_config, logprob_offset=0.0):
+    path = os.path.join(root, f"seed{seed}", "evaluation", f"suite_{task}.json")
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    data = {}
+    for c, acc in accs_by_config.items():
+        entry = {"model_scale": c, "task": task, "seed": seed, "induction_score": acc / 100}
+        for k in (0, 5):
+            a = acc if k == 5 else 0.0
+            entry[f"{k}_shot_accuracy"] = a
+            entry[f"{k}_shot_logprob"] = -5.0 + a / 25 + logprob_offset
+            entry[f"{k}_shot_token_logprob"] = (-5.0 + a / 25) / 2
+            entry[f"{k}_shot_answer_prob"] = a / 100
+        data[c] = entry
+    with open(path, "w") as f:
+        json.dump(data, f)
+
+
+def test_aggregate_seeds_on_fake_results(tmp_path):
+    root = str(tmp_path / "results")
+    w = mc.WIDTH_SWEEP_CONFIGS  # dims 8, 16, 32, 64, 128
+    # Seed 0 crosses 50% exactly at dim 32, seed 1 halfway (geometrically) between 32 and 64, seed 2 never
+    _write_fake_suite(root, 0, "mapping", dict(zip(w, [0, 10, 50, 90, 100])), logprob_offset=0.0)
+    _write_fake_suite(root, 1, "mapping", dict(zip(w, [0, 0, 0, 100, 100])), logprob_offset=1.0)
+    _write_fake_suite(root, 2, "mapping", dict(zip(w, [0, 0, 0, 0, 10])), logprob_offset=2.0)
+    # A seed outside the requested set must be ignored
+    _write_fake_suite(root, 9, "mapping", dict(zip(w, [100] * 5)))
+
+    rc = aggregate_seeds.main(["--sweep", "width", "--tasks", "mapping", "--seeds", "0", "1", "2", "--results_root", root])
+    assert rc == 0
+    out = os.path.join(root, "aggregate")
+    with open(os.path.join(out, "width_table.json")) as f:
+        result = json.load(f)
+    assert result["seeds"] == [0, 1, 2] and result["meta"]["seeds_found"] == [0, 1, 2]
+    assert result["axes"] == ["params", "dim"]  # depth is constant in the width sweep
+
+    row = next(r for r in result["table"] if r["config"] == "tt-w64-d3" and r["k_shot"] == 5)
+    assert row["n_seeds"] == 3 and row["dim"] == 64 and row["depth"] == 3 and row["params"] == count_params("tt-w64-d3")
+    assert row["accuracy_mean"] == pytest.approx(190 / 3)
+    assert row["accuracy_std"] == pytest.approx(torch.tensor([90., 100., 0.]).std().item())
+    assert (row["accuracy_min"], row["accuracy_max"], row["accuracy_n"]) == (0, 100, 3)
+    assert row["logprob_mean"] == pytest.approx(((-5 + 3.6) + (-5 + 4 + 1) + (-5 + 0 + 2)) / 3)
+    scal = next(r for r in result["scalars"] if r["config"] == "tt-w64-d3")
+    assert scal["induction_score_mean"] == pytest.approx(190 / 300)
+
+    thr = next(t for t in result["thresholds"] if t["k_shot"] == 5 and t["axis"] == "dim")
+    assert thr["per_seed"]["0"] == {"value": pytest.approx(32.0), "status": "crossed"}
+    assert thr["per_seed"]["1"]["value"] == pytest.approx(math.sqrt(32 * 64))
+    assert thr["per_seed"]["2"] == {"value": None, "status": "not_reached"}
+    assert (thr["n"], thr["n_seeds"], thr["n_not_reached"]) == (2, 3, 1)
+    assert thr["mean"] == pytest.approx((32 + math.sqrt(32 * 64)) / 2)
+    # 0-shot never reaches the threshold
+    thr0 = next(t for t in result["thresholds"] if t["k_shot"] == 0 and t["axis"] == "params")
+    assert thr0["mean"] is None and thr0["n_not_reached"] == 3
+
+    with open(os.path.join(out, "width_table.csv")) as f:
+        rows = list(csv.DictReader(f))
+    assert len(rows) == len(w) * 2 and "accuracy_std" in rows[0] and "logprob_mean" in rows[0]
+    with open(os.path.join(out, "width_thresholds.csv")) as f:
+        trows = list(csv.DictReader(f))
+    assert trows and "per_seed" not in trows[0]
+    for axis in ("params", "dim"):
+        assert os.path.exists(os.path.join(root, "plots", "aggregate", f"width_mapping_{axis}.png"))
+
+
+def test_aggregate_seeds_no_results(tmp_path):
+    assert aggregate_seeds.main(["--sweep", "depth", "--results_root", str(tmp_path), "--no_plots"]) == 1

@@ -8,13 +8,24 @@ import random
 import glob
 import re
 import argparse
+import sys
+
+# Allow running as a plain script (python src/plots/visualize.py) without PYTHONPATH
+sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..')))
+from src.runs import DEFAULT_SEED, resolve_results_dir, load_training_log
+from src.configs.model_configs import count_params
 
 # Ordering for consistent visualization
 SCALE_ORDER = ['tt-2k', 'tt-5k', 'tt-9k', 'tt-14k', 'tt-26k', 'tt-49k', 'tt-141k', 'tt-808k', 'tt-3M']
 
 def parse_params(scale):
     match = re.search(r'tt-(\d+)([kKmM]?)', scale)
-    if not match: return 0
+    if not match:
+        # Controlled-sweep names (tt-w{dim}-d{depth}) carry no size: use the exact parameter count
+        try:
+            return count_params(scale)
+        except (ValueError, KeyError):
+            return 0
     val = int(match.group(1))
     unit = match.group(2).lower()
     if unit == 'k': val *= 1000
@@ -36,11 +47,11 @@ def plot_training_progress(log_dir="results/logs", output_dir="results/plots"):
         if len(path_parts) >= 3:
             scale, task = path_parts[-2], path_parts[-3]
             if task not in data: data[task] = {}
-            with open(log_file, 'r') as f:
-                logs = json.load(f)
-                if scale in data[task]: data[task][scale].extend(logs)
-                else: data[task][scale] = logs
-                data[task][scale].sort(key=lambda x: x['step'])
+            # Handles both {"meta", "metrics"} logs and legacy bare lists
+            _, logs = load_training_log(log_file)
+            if scale in data[task]: data[task][scale].extend(logs)
+            else: data[task][scale] = logs
+            data[task][scale].sort(key=lambda x: x['step'])
 
     for task, scales in data.items():
         sorted_scales = get_sorted_models(scales)
@@ -454,25 +465,32 @@ def main():
     parser.add_argument("--noise", action="store_true", help="Plot noise robustness curves.")
     parser.add_argument("--ood", action="store_true", help="Plot OOD accuracy curves.")
     parser.add_argument("--all", action="store_true", help="Plot everything.")
+    parser.add_argument("--seed", type=int, default=DEFAULT_SEED, help="Seed whose results to plot (results/seed{N}/).")
+    parser.add_argument("--results_dir", type=str, default=None, help="Explicit results root (overrides --seed).")
     args = parser.parse_args()
+
+    res_dir = args.results_dir or resolve_results_dir(args.seed)
+    eval_glob = os.path.join(res_dir, "evaluation", "suite_*.json")
+    plots_dir = os.path.join(res_dir, "plots")
+    print(f"Using results from {res_dir}")
 
     if args.logs or args.all:
         print("Plotting training progress...")
-        plot_training_progress()
+        plot_training_progress(log_dir=os.path.join(res_dir, "logs"), output_dir=plots_dir)
     if args.icl or args.all:
         print("Plotting ICL results...")
-        plot_icl_results()
+        plot_icl_results(results_path=eval_glob, output_dir=plots_dir)
         print("Plotting emergence results...")
-        plot_emergence_results()
+        plot_emergence_results(results_path=os.path.join(res_dir, "icl_emergence_results.json"), output_dir=plots_dir)
     if args.scaling or args.all:
         print("Plotting model scaling metrics...")
-        plot_model_scaling_metrics()
+        plot_model_scaling_metrics(results_path=eval_glob, output_dir=plots_dir)
     if args.noise or args.all:
         print("Plotting noise robustness...")
-        plot_noise_robustness()
+        plot_noise_robustness(results_path=eval_glob, output_dir=plots_dir)
     if args.ood or args.all:
         print("Plotting OOD accuracy...")
-        plot_ood_accuracy()
+        plot_ood_accuracy(results_path=eval_glob, output_dir=plots_dir)
 
 if __name__ == "__main__":
     main()

@@ -16,6 +16,7 @@ from src.model.tiny_transformer import TinyTransformer
 from src.configs.model_configs import config
 from src.evaluation.metrics import probe_induction_heads # import scoring function
 from src.utils import get_task_vocab
+from src.runs import DEFAULT_SEED, resolve_checkpoint_dir, find_checkpoint, results_dir
 
 from src.plots.visualize import plot_induction_heads
 
@@ -26,7 +27,9 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--tasks", nargs="+", default=None)
     parser.add_argument("--configs", nargs="+", default=None)
+    parser.add_argument("--seed", type=int, default=DEFAULT_SEED, help="Seed of the training run (checkpoints/{task}/{config}/seed{N}/).")
     args = parser.parse_args()
+    output_dir = os.path.join(results_dir(args.seed), "plots", "induction_heads")
 
     device = 'cuda' if torch.cuda.is_available() else 'cpu'
     
@@ -66,21 +69,14 @@ if __name__ == "__main__":
                     max_len=cfg.get('max_len', 256), use_rope=True
                 ).to(device)
                 
-                ckpt_dir = f"checkpoints/{task}/{scale}/"
-                options = [os.path.join(ckpt_dir, "model_best_icl.pt"), os.path.join(ckpt_dir, "model_best.pt"), os.path.join(ckpt_dir, "model_latest.pt")]
-                target_ckpt = None
-                for opt in options:
-                    if os.path.exists(opt): target_ckpt = opt; break
-                
-                if not target_ckpt:
-                    ckpts = glob.glob(f"{ckpt_dir}model-step-*.pt")
-                    if ckpts: target_ckpt = max(ckpts, key=lambda x: int(re.search(r"model-step-(\d+)", x).group(1)))
+                ckpt_dir = resolve_checkpoint_dir(task, scale, args.seed)
+                target_ckpt = find_checkpoint(ckpt_dir)
                 
                 if target_ckpt:
                     print(f"Loading {target_ckpt}")
                     model.load_state_dict(torch.load(target_ckpt, map_location=device))
-                    plot_induction_heads(model, scale, task, device)
+                    plot_induction_heads(model, scale, task, device, output_dir=output_dir)
                 else:
-                    print(f"No checkpoint for {scale} on {task}, skipping.")
+                    print(f"No checkpoint for {scale} on {task} (seed {args.seed}), skipping.")
             except Exception as e:
                 print(f"Error processing {scale} on {task}: {e}")

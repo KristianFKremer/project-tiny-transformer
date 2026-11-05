@@ -4,7 +4,11 @@ import torch.nn as nn
 import torch.nn.functional as F
 from tqdm import tqdm
 import os
+import glob
+import random
+import numpy as np
 import json
+from contextlib import contextmanager
 
 from src.dataset.synthetic_dataset import SyntheticICLDataset
 
@@ -42,6 +46,12 @@ def apply_rotary_pos_emb(q, k, cos, sin):
     # cos, sin: [1, 1, T, D]
     return (q * cos) + (rotate_half(q) * sin), (k * cos) + (rotate_half(k) * sin)
 
+def _icl_result(res):
+    """icl_eval_fn may return a float accuracy or a dict with accuracy + answer_logprob."""
+    if isinstance(res, dict):
+        return res["accuracy"], res.get("answer_logprob")
+    return res, None
+
 # Transformer with RoPE
 
 class TinySelfAttention(nn.Module):
@@ -58,6 +68,46 @@ class TinySelfAttention(nn.Module):
 
         # store attention weights for interpretability
         self.attn_weights = None
+
+        # Per-head intervention hooks (all off by default; see edit_heads).
+        # Plain attributes rather than buffers so state_dicts / checkpoints are unchanged.
+        self.head_ablation = {}     # head -> "zero" | "mean"
+        self.head_mean = None       # [n_heads, head_dim] mean head output (set by TinyTransformer.compute_head_means)
+        self.head_patch = {}        # head -> (values [B, T, head_dim], positions [B, T] bool or None = all)
+        self.head_hook = None       # optional callable(z [B, T, n_heads, head_dim]) -> z
+        self.cache_heads = False    # if True, store the per-head outputs of the last forward in self.head_out
+        self.head_out = None        # [B, T, n_heads, head_dim], after any edits (what actually reaches self.proj)
+
+    def hooks_active(self):
+        return bool(self.head_ablation or self.head_patch or self.head_hook is not None or self.cache_heads)
+
+    def edit_heads(self, z):
+        """
+        Applies ablations / patches to the per-head outputs z [B, T, n_heads, head_dim]
+        (the head's attention-weighted values, i.e. before the output projection self.proj).
+        """
+        if self.head_ablation or self.head_patch:
+            z = z.clone()
+        for h, mode in self.head_ablation.items():
+            if mode == "zero":
+                z[:, :, h] = 0.0
+            elif mode == "mean":
+                if self.head_mean is None:
+                    raise RuntimeError("Mean ablation needs head means: call model.compute_head_means(reference_batch) first.")
+                z[:, :, h] = self.head_mean[h].to(z.dtype)
+            else:
+                raise ValueError(f"Unknown ablation mode {mode!r} (expected 'zero' or 'mean').")
+        for h, (values, positions) in self.head_patch.items():
+            values = values.to(z.dtype)
+            if positions is None:
+                z[:, :, h] = values
+            else:
+                z[:, :, h] = torch.where(positions[..., None], values, z[:, :, h])
+        if self.head_hook is not None:
+            z = self.head_hook(z)
+        if self.cache_heads:
+            self.head_out = z.detach()
+        return z
 
     def forward(self, x, rope_cos=None, rope_sin=None):
         B, T, D = x.shape
@@ -81,8 +131,12 @@ class TinySelfAttention(nn.Module):
 
         self.attn_weights = att.detach()    # save for external inspection
 
-        out = att @ v
-        out = out.transpose(1, 2).contiguous().view(B, T, D)
+        out = att @ v                       # [B, n_heads, T, head_dim]
+        if self.hooks_active():
+            # Per-head outputs [B, T, n_heads, head_dim] are edited before the output projection
+            out = self.edit_heads(out.transpose(1, 2)).contiguous().view(B, T, D)
+        else:
+            out = out.transpose(1, 2).contiguous().view(B, T, D)
         return self.proj(out)
 
 class TinyTransformerBlock(nn.Module):
@@ -152,10 +206,174 @@ class TinyTransformer(nn.Module):
             maps.append(blk.attn.attn_weights)
         return maps
 
-    def quick_icl_eval(self, task, stoi, itos, n_samples=100, n_shots=3, max_len=256, device='cpu', dataset=None, digit_level=False, rule_diversity=False, hard_icl=False):
+    # --- Interpretability hooks: ablation, caching and activation patching ---
+    # Heads are addressed as (layer, head). Residual-stream sites are indexed 0..depth:
+    # site l < depth is the input of block l ("resid_pre"), site depth is the input of ln_f.
+
+    def _resid_site(self, layer):
+        return self.blocks[layer] if layer < len(self.blocks) else self.ln_f
+
+    @staticmethod
+    def _head_spec(heads, mode):
+        """{(layer, head): mode} from a dict or an iterable of (layer, head) pairs."""
+        if isinstance(heads, dict):
+            return dict(heads)
+        return {tuple(lh): mode for lh in heads}
+
+    @contextmanager
+    def ablate_heads(self, heads, mode="zero"):
+        """
+        Context manager that ablates attention heads during forward passes:
+            with model.ablate_heads({(0, 1): 'zero', (1, 3): 'mean'}): logits = model(idx)
+            with model.ablate_heads([(0, 1)], mode='mean'): ...
+        'zero' replaces the head's output (before the output projection) with 0, 'mean' with
+        its mean activation from compute_head_means(). Previous ablations are restored on exit.
+        """
+        spec = self._head_spec(heads, mode)
+        saved = [dict(blk.attn.head_ablation) for blk in self.blocks]
+        try:
+            for (l, h), m in spec.items():
+                if m not in ("zero", "mean"):
+                    raise ValueError(f"Unknown ablation mode {m!r} (expected 'zero' or 'mean').")
+                if m == "mean" and self.blocks[l].attn.head_mean is None:
+                    raise RuntimeError("Mean ablation needs head means: call model.compute_head_means(reference_batch) first.")
+                self.blocks[l].attn.head_ablation[h] = m
+            yield self
+        finally:
+            for blk, prev in zip(self.blocks, saved):
+                blk.attn.head_ablation = prev
+
+    @contextmanager
+    def patch_heads(self, patches, positions=None):
+        """
+        Context manager that overwrites per-head outputs (activation patching):
+            patches = {(layer, head): values [B, T, head_dim]}, e.g. cache['head_out'][layer][:, :, head].
+        positions: optional bool mask [B, T]; only masked positions are overwritten (default: all).
+        """
+        saved = [dict(blk.attn.head_patch) for blk in self.blocks]
+        try:
+            for (l, h), values in patches.items():
+                self.blocks[l].attn.head_patch[h] = (values, positions)
+            yield self
+        finally:
+            for blk, prev in zip(self.blocks, saved):
+                blk.attn.head_patch = prev
+
+    @contextmanager
+    def patch_resid(self, patches, positions=None):
+        """
+        Context manager that overwrites the residual stream at the given sites:
+            patches = {site: values [B, T, dim]} with site in 0..depth (see cache_activations).
+        positions: optional bool mask [B, T] (or {site: mask}); only masked positions are overwritten.
+        """
+        handles = []
+
+        def make_hook(values, mask):
+            def hook(module, args):
+                x = args[0]
+                new_x = values.to(x.dtype) if mask is None else torch.where(mask[..., None], values.to(x.dtype), x)
+                return (new_x,) + tuple(args[1:])
+            return hook
+        try:
+            for site, values in patches.items():
+                mask = positions.get(site) if isinstance(positions, dict) else positions
+                handles.append(self._resid_site(site).register_forward_pre_hook(make_hook(values, mask)))
+            yield self
+        finally:
+            for hd in handles:
+                hd.remove()
+
+    @contextmanager
+    def cache_activations(self):
+        """
+        Context manager that records activations of every forward pass inside it into a dict:
+            cache['head_out'][l]  [B, T, n_heads, head_dim]  per-head outputs of layer l (after any edits)
+            cache['resid'][site]  [B, T, dim]                residual stream at site 0..depth
+            cache['attn'][l]      [B, n_heads, T, T]         attention weights
+        The cache holds the most recent forward pass.
+        """
+        cache = {"head_out": [None] * len(self.blocks), "resid": [None] * (len(self.blocks) + 1), "attn": [None] * len(self.blocks)}
+        handles = []
+
+        def resid_hook(site):
+            def hook(module, args):
+                cache["resid"][site] = args[0].detach()
+            return hook
+
+        def attn_hook(layer):
+            def hook(module, args, output):
+                cache["head_out"][layer] = module.head_out
+                cache["attn"][layer] = module.attn_weights
+            return hook
+        saved = [blk.attn.cache_heads for blk in self.blocks]
+        try:
+            for l, blk in enumerate(self.blocks):
+                blk.attn.cache_heads = True
+                handles.append(blk.attn.register_forward_hook(attn_hook(l)))
+            for site in range(len(self.blocks) + 1):
+                handles.append(self._resid_site(site).register_forward_pre_hook(resid_hook(site)))
+            yield cache
+        finally:
+            for hd in handles:
+                hd.remove()
+            for blk, prev in zip(self.blocks, saved):
+                blk.attn.cache_heads = prev
+                blk.attn.head_out = None
+
+    @torch.no_grad()
+    def run_with_cache(self, idx):
+        """Forward pass returning (logits, cache) - see cache_activations."""
+        with self.cache_activations() as cache:
+            logits = self(idx)
+        return logits, cache
+
+    @torch.no_grad()
+    def compute_head_means(self, idx, pad_id=0):
+        """
+        Computes and stores (in each attention module's head_mean) the mean output of every head,
+        averaged over the batch and all non-padding positions of the reference batch idx [B, T].
+        Needed for mean ablation. Returns a list (one per layer) of [n_heads, head_dim] tensors.
+        """
+        was_training = self.training
+        self.eval()
+        _, cache = self.run_with_cache(idx)
+        mask = (idx != pad_id).to(cache["head_out"][0].dtype) if pad_id is not None else torch.ones(idx.shape, device=idx.device)
+        denom = mask.sum().clamp(min=1)
+        means = []
+        for blk, z in zip(self.blocks, cache["head_out"]):
+            m = (z * mask[:, :, None, None]).sum(dim=(0, 1)) / denom
+            blk.attn.head_mean = m
+            means.append(m)
+        self.train(was_training)
+        return means
+
+    def clear_hooks(self):
+        """Removes all ablations / patches / cached head outputs (head means are kept)."""
+        for blk in self.blocks:
+            a = blk.attn
+            a.head_ablation, a.head_patch, a.head_hook, a.cache_heads, a.head_out = {}, {}, None, False, None
+
+    @torch.no_grad()
+    def answer_logprob(self, prompt_tokens, answer_tokens, device='cpu'):
+        """
+        Teacher-forced log-probability of answer_tokens given prompt_tokens (natural log).
+        Returns (sum over answer tokens, number of scored tokens). Truncated to self.max_len.
+        """
+        full = (prompt_tokens + answer_tokens)[:self.max_len]
+        start, end = max(0, len(prompt_tokens) - 1), len(full) - 1
+        if end <= start:
+            return 0.0, 0
+        inp = torch.tensor([full[:-1]], dtype=torch.long).to(device)
+        tgt = torch.tensor(full[1:], dtype=torch.long).to(device)
+        logp = F.log_softmax(self(inp)[0].float(), dim=-1)
+        return logp[start:end].gather(-1, tgt[start:end, None]).sum().item(), end - start
+
+    def quick_icl_eval(self, task, stoi, itos, n_samples=100, n_shots=3, max_len=256, device='cpu', dataset=None, digit_level=False, rule_diversity=False, hard_icl=False, return_logprob=False):
         """
         Lightweight ICL evaluation: generates n_samples few-shot prompts,
         does greedy decoding, and returns exact-match accuracy (0.0 - 1.0).
+        With return_logprob=True returns a dict {"accuracy", "answer_logprob", "token_logprob"}:
+        the mean teacher-forced log-probability of the correct answer (summed / averaged over its tokens).
         """
         self.eval()
         if dataset is None:
@@ -166,9 +384,15 @@ class TinyTransformer(nn.Module):
             data = dataset
 
         correct = 0
+        sum_logprob, sum_token_logprob = 0.0, 0.0
         with torch.no_grad():
             for item in data:
                 p_tokens = [stoi.get(ch, 0) for ch in item['prompt']]
+                if return_logprob:
+                    # One extra forward pass per item (generation below needs up to 20)
+                    lp, n_tok = self.answer_logprob(p_tokens, [stoi.get(ch, 0) for ch in item['answer']], device=device)
+                    sum_logprob += lp
+                    sum_token_logprob += lp / max(n_tok, 1)
                 curr = p_tokens[:]
                 stop_id = stoi.get('\n', -1)
                 for _ in range(20):
@@ -187,15 +411,36 @@ class TinyTransformer(nn.Module):
                 if pred == item['answer'].strip():
                     correct += 1
         self.train()
-        return correct / max(len(data), 1)
+        n = max(len(data), 1)
+        if return_logprob:
+            return {"accuracy": correct / n, "answer_logprob": sum_logprob / n, "token_logprob": sum_token_logprob / n}
+        return correct / n
 
     def fit(self, data_fn, steps, batch_size, lr=3e-4, weight_decay=0.1, device='cpu', 
             checkpoint_path=None, checkpoint_interval=1000, start_step=0, log_file=None, 
             test_data_fn=None, loss_early_stopping=False, icl_early_stopping=False, 
             icl_eval_fn=None, eval_interval=500, log_interval=250, 
-            patience_limit=3000, icl_patience_limit=None, fixed_icl_val_ds=None, label_smoothing=0.1):
+            patience_limit=3000, icl_patience_limit=None, fixed_icl_val_ds=None, label_smoothing=0.1,
+            log_meta=None, dynamics_fn=None, dynamics_steps=None, dynamics_interval=None,
+            dynamics_file=None, dynamics_checkpoints=True):
         """
         Core training loop with logging, early stopping, and checkpointing.
+        The log file is written as {"meta": log_meta, "metrics": [...]} (see src/runs.py).
+
+        Training dynamics (optional): dynamics_fn(model, step) -> dict is called on the model after
+        `step` optimizer updates, for every step in dynamics_steps (e.g. log-spaced) and every multiple
+        of dynamics_interval, plus once at the end. Records are written to dynamics_file as
+        {"meta": log_meta, "records": [...]}; with dynamics_checkpoints the model at each of those
+        steps is also saved to {checkpoint_path}dynamics/model-step-{step}.pt for later analysis.
+        dynamics_fn must not consume the global RNGs, so that logging leaves training unchanged.
+        The closing record also sets "complete": true, so an interrupted log can be told apart.
+
+        Exact resume: with every model-step-{step}.pt the optimizer, scheduler, early-stopping counters
+        and python / numpy / torch RNG states are saved to {checkpoint_path}train_state-step-{step}.pt
+        (only the latest is kept). Resuming from such a step restores them and continues at step + 1,
+        so an interrupted run ends identical to an uninterrupted one. Without that file (older runs)
+        training resumes approximately: fresh optimizer and RNG streams, iteration start_step repeated.
+        log_meta records which of the two happened ("resume_exact", "resumed_from_step").
         """
         self.to(device)
         if log_file:
@@ -234,26 +479,120 @@ class TinyTransformer(nn.Module):
         icl_check_interval = eval_interval
         icl_min_step = 2000 
         
+        def write_log():
+            with open(log_file, "w") as f:
+                json.dump({"meta": log_meta or {}, "metrics": metrics}, f)
+
         if start_step > 0 and log_file and os.path.exists(log_file):
             try:
                 with open(log_file, "r") as f:
-                    metrics = json.load(f)
+                    loaded = json.load(f)
+                # Legacy logs are a bare list of metric entries
+                metrics = loaded if isinstance(loaded, list) else loaded.get("metrics", [])
                 print(f"Resumed logging from step {start_step}, loaded {len(metrics)} points.")
             except Exception as e:
                 print(f"Warning: Could not load existing log file: {e}")
 
+        # Exact resume from the training state saved next to model-step-{start_step}.pt
+        first_step, resume_state = start_step, None
+        state_file = os.path.join(checkpoint_path, f"train_state-step-{start_step}.pt") if checkpoint_path else None
+        if start_step > 0 and state_file and os.path.exists(state_file):
+            try:
+                resume_state = torch.load(state_file, map_location="cpu", weights_only=False)
+                opt.load_state_dict(resume_state["optimizer"])
+                scheduler.load_state_dict(resume_state["scheduler"])
+                best_loss, loss_patience = resume_state["best_loss"], resume_state["loss_patience"]
+                best_icl_acc, icl_patience = resume_state["best_icl_acc"], resume_state["icl_patience"]
+                first_step = resume_state["next_step"]
+                print(f"Exact resume: restored optimizer, scheduler and RNG state from {state_file}.")
+            except Exception as e:
+                print(f"Warning: Could not restore training state ({e}); resuming without it.")
+                resume_state, first_step = None, start_step
+                opt = torch.optim.AdamW(self.parameters(), lr=lr, weight_decay=weight_decay)
+                scheduler = torch.optim.lr_scheduler.LambdaLR(opt, get_lr)
+        elif start_step > 0:
+            print(f"No saved training state for step {start_step}: approximate resume (fresh optimizer and RNG streams).")
+        if start_step > 0:
+            log_meta = {**(log_meta or {}), "resumed_from_step": start_step, "resume_exact": resume_state is not None}
+            if resume_state is not None and resume_state.get("lr") is not None:
+                log_meta["lr"] = resume_state["lr"]   # the LR the run was started with (e.g. from the LR finder)
+        # Entries from iterations that are about to be re-run are dropped (no duplicates after a resume)
+        metrics = [m for m in metrics if m.get("step", 0) < first_step]
+
+        def save_train_state(at_step):
+            path = os.path.join(checkpoint_path, f"train_state-step-{at_step}.pt")
+            cuda = torch.cuda.get_rng_state_all() if torch.cuda.is_available() else None
+            torch.save({
+                "next_step": at_step + 1, "lr": lr,
+                "optimizer": opt.state_dict(), "scheduler": scheduler.state_dict(),
+                "best_loss": best_loss, "loss_patience": loss_patience,
+                "best_icl_acc": best_icl_acc, "icl_patience": icl_patience,
+                "current_icl_acc": current_icl_acc, "current_icl_logprob": current_icl_logprob,
+                "rng": {"python": random.getstate(), "numpy": np.random.get_state(), "torch": torch.get_rng_state(), "cuda": cuda},
+            }, path)
+            # Only the latest training state is kept (optimizer state is twice the model size)
+            for old in glob.glob(os.path.join(checkpoint_path, "train_state-step-*.pt")):
+                if os.path.abspath(old) != os.path.abspath(path):
+                    os.remove(old)
+
+        # Training-dynamics bookkeeping
+        dyn_records = []
+        dyn_steps = set(int(s) for s in (dynamics_steps or []))
+        if dynamics_fn is not None and dynamics_file and start_step > 0 and os.path.exists(dynamics_file):
+            try:
+                with open(dynamics_file, "r") as f:
+                    dyn_records = [r for r in json.load(f).get("records", []) if r.get("step", 0) < first_step]
+                print(f"Resumed dynamics log, kept {len(dyn_records)} records before step {first_step}.")
+            except Exception as e:
+                print(f"Warning: Could not load existing dynamics file: {e}")
+
+        def write_dynamics(complete=False):
+            if dynamics_file:
+                os.makedirs(os.path.dirname(dynamics_file) or ".", exist_ok=True)
+                with open(dynamics_file, "w") as f:
+                    json.dump({"meta": log_meta or {}, "records": dyn_records, "complete": complete}, f)
+
+        def log_dynamics(at_step):
+            if dyn_records and dyn_records[-1].get("step") == at_step:
+                return
+            was_training = self.training
+            self.eval()
+            rec = dict(dynamics_fn(self, at_step))
+            rec["step"] = at_step
+            self.train(was_training)
+            dyn_records.append(rec)
+            write_dynamics()
+            if checkpoint_path and dynamics_checkpoints:
+                os.makedirs(os.path.join(checkpoint_path, "dynamics"), exist_ok=True)
+                torch.save(self.state_dict(), os.path.join(checkpoint_path, "dynamics", f"model-step-{at_step}.pt"))
+
+        def is_dynamics_step(s):
+            return dynamics_fn is not None and (s in dyn_steps or (dynamics_interval and s % dynamics_interval == 0))
+
         import itertools
         
         current_icl_acc = 0.0
+        current_icl_logprob = None   # set when icl_eval_fn returns a dict (quick_icl_eval(return_logprob=True))
+        if resume_state is not None:
+            current_icl_acc, current_icl_logprob = resume_state["current_icl_acc"], resume_state["current_icl_logprob"]
+            rng = resume_state["rng"]
+            random.setstate(rng["python"])
+            np.random.set_state(rng["numpy"])
+            torch.set_rng_state(rng["torch"])
+            if rng.get("cuda") is not None and torch.cuda.is_available():
+                torch.cuda.set_rng_state_all(rng["cuda"])
         if steps is not None:
-            progress = tqdm(range(start_step, steps), desc="Training", total=steps, initial=start_step, leave=True)
+            progress = tqdm(range(first_step, steps), desc="Training", total=steps, initial=first_step, leave=True)
         else:
-            progress = tqdm(itertools.count(start_step), desc="Training (Infinite)", initial=start_step, leave=True)
+            progress = tqdm(itertools.count(first_step), desc="Training (Infinite)", initial=first_step, leave=True)
             
         early_stop = False
         early_stop_step = steps if steps is not None else 0
 
         for step in progress:
+            # Model state after `step` updates (before this iteration's update)
+            if is_dynamics_step(step):
+                log_dynamics(step)
             batch_data = data_fn(batch_size)
             eval_ran = False
             if len(batch_data) == 3:
@@ -332,7 +671,7 @@ class TinyTransformer(nn.Module):
 
             if icl_eval_fn and step >= icl_min_step and step % icl_check_interval == 0:
                 progress.set_description("Evaluating ICL...")
-                current_icl_acc = icl_eval_fn(dataset=fixed_icl_val_ds) if fixed_icl_val_ds is not None else icl_eval_fn()
+                current_icl_acc, current_icl_logprob = _icl_result(icl_eval_fn(dataset=fixed_icl_val_ds) if fixed_icl_val_ds is not None else icl_eval_fn())
                 progress.set_description("Training (Infinite)" if steps is None else "Training")
                 
                 # Save best ICL checkpoint
@@ -366,15 +705,17 @@ class TinyTransformer(nn.Module):
                     "icl_accuracy": round(current_icl_acc, 4),
                     "lr": round(scheduler.get_last_lr()[0], 6)
                 }
+                if current_icl_logprob is not None:
+                    metric_entry["icl_logprob"] = round(current_icl_logprob, 4)
                 if test_data_fn and eval_ran:
                     metric_entry["test_loss"] = round(monitor_loss, 4)
                     metric_entry["test_accuracy"] = round(monitor_acc, 4)
                 metrics.append(metric_entry)
-                with open(log_file, "w") as f:
-                    json.dump(metrics, f)
+                write_log()
 
             if checkpoint_path and step % checkpoint_interval == 0 and step > 0:
                 torch.save(self.state_dict(), checkpoint_path + f"model-step-{step}.pt")
+                save_train_state(step)
 
             if step % 50 == 0:    
                 progress.set_postfix({
@@ -413,7 +754,7 @@ class TinyTransformer(nn.Module):
                 
                 # Final ICL Metrics
                 if icl_eval_fn:
-                    current_icl_acc = icl_eval_fn(dataset=fixed_icl_val_ds) if fixed_icl_val_ds is not None else icl_eval_fn()
+                    current_icl_acc, current_icl_logprob = _icl_result(icl_eval_fn(dataset=fixed_icl_val_ds) if fixed_icl_val_ds is not None else icl_eval_fn())
 
             # Final Log Entry
             if log_file:
@@ -424,6 +765,8 @@ class TinyTransformer(nn.Module):
                     "icl_accuracy": round(current_icl_acc, 4),
                     "lr": round(scheduler.get_last_lr()[0], 6)
                 }
+                if current_icl_logprob is not None:
+                    metric_entry["icl_logprob"] = round(current_icl_logprob, 4)
                 if test_data_fn:
                     metric_entry["test_loss"] = round(monitor_loss, 4)
                     metric_entry["test_accuracy"] = round(monitor_acc, 4)
@@ -431,6 +774,9 @@ class TinyTransformer(nn.Module):
         if early_stop:
             print(f"\nEarly stopping triggered at step {final_step}.")
         if log_file:
-            with open(log_file, "w") as f:
-                json.dump(metrics, f)
+            write_log()
+        if dynamics_fn is not None:
+            # Closing record on the final model (after step + 1 updates when stopped early)
+            log_dynamics(step + 1 if early_stop else final_step)
+            write_dynamics(complete=True)
         return final_step

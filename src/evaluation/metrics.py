@@ -84,10 +84,12 @@ def calculate_lcs(model, task, n_samples=250, device='cpu', digit_level=False):
     den = sum((t - t_mean) * (s - s_mean) for t, s in zip(t_vals, s_vals))
     return float(den / num) if abs(num) > 1e-9 else 0.0
 
-def probe_induction_heads(model, task, device):
+def probe_induction_heads(model, task, device, per_head=False):
     """
     Measures Induction Head strength using a task-aware template.
-
+    Returns the max attention weight (query -> earlier target token) over heads, or with
+    per_head=True the full [n_layers, n_heads] array. This is attention weight only; see
+    src/evaluation/circuits.py and scripts/ablate_heads.py for causal measures.
     """
     stoi = model.stoi
     if task in ("addition", "arithmetic", "arithmetic_shuffled", "arithmetic_symbolic", "mapping"):
@@ -98,7 +100,7 @@ def probe_induction_heads(model, task, device):
     if len(keys) < 4:
         keys = [k for k in stoi.keys() if len(k) == 1 and k not in ('<pad>', '\n', ' ', '>', '-', '=')]
         
-    if len(keys) < 2: return 0.0
+    if len(keys) < 2: return np.zeros((len(model.blocks), model.blocks[0].attn.n_heads)) if per_head else 0.0
     
     # Template: "A -> B \n C -> D \n A -> "
     trigger_char = keys[0]
@@ -138,10 +140,12 @@ def probe_induction_heads(model, task, device):
     for layer_attn in attns:
         scores.append(layer_attn[0, :, -1, target_pos].cpu().numpy())
     
+    if per_head:
+        return np.stack(scores)
     return float(np.max(scores)) if scores else 0.0
 
 def evaluate_icl_scaling(model, task, evaluate_model_fn, n_samples=100, device='cpu', digit_level=False, rule_diversity=False, hard_icl=False, exclude_family_idx=None):
-    """Evaluates accuracy across literal few-shot counts."""
+    """Evaluates accuracy and answer log-probability across literal few-shot counts."""
     from src.dataset.synthetic_dataset import SyntheticICLDataset
     results = {}
     for n_shots in [0, 1, 2, 3, 4, 5]:
@@ -153,6 +157,10 @@ def evaluate_icl_scaling(model, task, evaluate_model_fn, n_samples=100, device='
         res = evaluate_model_fn(model, ds, task, device=device)
         results[f"{n_shots}_shot_accuracy"] = res['exact_match_accuracy']
         results[f"{n_shots}_shot_edit_distance"] = res['avg_edit_distance']
+        # Continuous metrics next to exact match (teacher-forced log p of the correct answer)
+        results[f"{n_shots}_shot_logprob"] = res.get('avg_answer_logprob')
+        results[f"{n_shots}_shot_token_logprob"] = res.get('avg_token_logprob')
+        results[f"{n_shots}_shot_answer_prob"] = res.get('avg_answer_prob')
         
         # Per-family breakout for mapping (Diversity Analysis)
         if task == "mapping" and rule_diversity:

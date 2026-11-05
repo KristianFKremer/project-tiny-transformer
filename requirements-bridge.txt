@@ -1,0 +1,3 @@
+# Optional: Phase 5 bridge to pretrained models (scripts/transformerlens_bridge.py).
+# Install on top of requirements.txt:  pip install -r requirements-bridge.txt
+transformer_lens>=2.0
