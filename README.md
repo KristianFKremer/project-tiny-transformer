@@ -182,7 +182,7 @@ python scripts/transformerlens_bridge.py --all_heads --compare_with results/seed
 - **RoPE**: Uses Rotary Positional Embeddings for optimal sequence handling.
 
 ## 📊 Key Features
-- **ICL-Based Early Stopping**: Halts training once 100% ICL accuracy is achieved or patience is met.
+- **Full step budget**: every run trains for its config's `train_steps`, and evaluation and the interpretability scripts use the final model (`model_latest.pt`). `--icl_halt` stops once a fixed 3-shot validation set reaches 100% (implied by `--train_until_convergence`); `--icl_early_stopping` / `--loss_early_stopping` stop on patience. Results before 2026-11-05 used the halt and the best-3-shot checkpoint, which cut tt-808k and tt-3M short.
 - **LR Finder**: Automatically calibrates learning rates before training (skipped for the controlled sweeps and with `--no_lr_finder` / `--lr`).
 - **Modular Evaluation**: Decoupled engine for Noise Robustness, Label Flipping, and Induction Head probing.
 

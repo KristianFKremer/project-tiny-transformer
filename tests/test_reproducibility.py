@@ -57,9 +57,11 @@ def test_find_checkpoint_preference(tmp_path):
     assert runs.find_checkpoint(d).endswith("model-step-200.pt")
     assert runs.find_checkpoint(d, step=10).endswith("model-step-10.pt")
     assert runs.find_checkpoint(d, step=999) is None
-    _touch(os.path.join(d, "model_latest.pt"))
     _touch(os.path.join(d, "model_best_icl.pt"))
     assert runs.find_checkpoint(d).endswith("model_best_icl.pt")
+    # The final model wins once it exists
+    _touch(os.path.join(d, "model_latest.pt"))
+    assert runs.find_checkpoint(d).endswith("model_latest.pt")
 
 
 def test_run_meta_and_log_loading(tmp_path):

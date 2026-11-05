@@ -28,8 +28,9 @@ CHECKPOINT_ROOT = "checkpoints"
 RESULTS_ROOT = "results"
 REPO_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 
-# Checkpoints that count as a "finished" run, in order of preference for evaluation.
-PREFERRED_CHECKPOINTS = ("model_best_icl.pt", "model_best.pt", "model_latest.pt")
+# Checkpoints that count as a "finished" run, in order of preference for evaluation. The final model
+# comes first: model_best_icl.pt is picked on the 3-shot validation set, which favours 3-shot over 4-5-shot.
+PREFERRED_CHECKPOINTS = ("model_latest.pt", "model_best_icl.pt", "model_best.pt")
 FINAL_CHECKPOINT = "model_latest.pt"
 
 

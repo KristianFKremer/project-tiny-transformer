@@ -90,7 +90,7 @@ if __name__ == "__main__":
             ).to(device)
             
             ckpt_dir = resolve_checkpoint_dir(task, configkey, args.seed)
-            target_ckpt = find_checkpoint(ckpt_dir, step=args.step, preferred=("model_best.pt", "model_latest.pt"))
+            target_ckpt = find_checkpoint(ckpt_dir, step=args.step)
 
             if not target_ckpt or not os.path.exists(target_ckpt):
                 print(f"Skipping: No checkpoint found in {ckpt_dir}"); continue
