@@ -16,7 +16,7 @@ from src.configs import model_configs as mc
 from src.configs.model_configs import config, count_params
 from src.utils import set_seed, get_task_vocab
 from src.model.tiny_transformer import TinyTransformer
-from src.evaluation.suite import evaluate_model, greedy_generate
+from src.evaluation.suite import evaluate_model
 from src.dataset.synthetic_dataset import SyntheticICLDataset
 import run_sweep
 import aggregate_seeds
@@ -110,9 +110,11 @@ def test_greedy_generate_matches_one_sequence_at_a_time():
                 break
         return toks[len(p):]
 
-    out = greedy_generate(model, prompts, stop_id=stop_id)
+    out = model.greedy_generate(prompts, stop_id=stop_id)
     assert out == [one_at_a_time(p) for p in prompts]
     assert len(out[-1]) <= 3
+    # max_total caps prompt + generated tokens (quick_icl_eval passes its own max_len)
+    assert len(model.greedy_generate([prompts[1]], max_total=len(prompts[1]) + 2)[0]) <= 2
 
 
 def test_quick_icl_eval_logprob_and_fit_logs_it(tmp_path):

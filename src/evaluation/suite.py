@@ -36,35 +36,6 @@ from src.evaluation.circuits import preserved_rng
 
 # --- Core Evaluation Functions ---
 
-@torch.no_grad()
-def greedy_generate(model, prompts, device='cpu', max_new=20, stop_id=-1):
-    """
-    Greedy continuation of every token list in prompts, all sequences decoded together.
-    Sequences are right-padded, so under the causal mask the logits at each sequence's last real
-    position are those of a single-sequence forward pass. Per sequence: at most max_new tokens and
-    model.max_len in total; stops after generating the pad token (0) or stop_id.
-    Returns the generated tokens per prompt (prompt excluded).
-    """
-    gens = [list(p) for p in prompts]
-    budget = [min(max_new, model.max_len - len(p)) for p in prompts]
-    out = [[] for _ in prompts]
-    active = [i for i, b in enumerate(budget) if b > 0]
-    while active:
-        lens = [len(gens[i]) for i in active]
-        T = max(lens)
-        x = torch.tensor([gens[i] + [0] * (T - len(gens[i])) for i in active], device=device)
-        logits = model(x)
-        nxt = logits[torch.arange(len(active)), torch.tensor(lens) - 1].argmax(dim=-1).tolist()
-        still = []
-        for i, t in zip(active, nxt):
-            gens[i].append(t)
-            out[i].append(t)
-            if not (t == 0 or t == stop_id or len(gens[i]) >= model.max_len or len(out[i]) >= budget[i]):
-                still.append(i)
-        active = still
-    return out
-
-
 def evaluate_model(model, dataset, task, batch_size=32, max_len=256, device='cpu', model_scale=None, json_path=None):
     """
     Standard Exact Match and Token Accuracy evaluation, plus the teacher-forced
@@ -115,7 +86,7 @@ def evaluate_model(model, dataset, task, batch_size=32, max_len=256, device='cpu
                     gen_prompts[b_idx] = padded[b_idx, :prompt_lens[b_idx]].tolist()
 
             # Greedy generation for exact match and edit distance (whole batch at once)
-            generated = greedy_generate(model, list(gen_prompts.values()), device=device, stop_id=stoi.get('\n', -1))
+            generated = model.greedy_generate(list(gen_prompts.values()), device=device, stop_id=stoi.get('\n', -1))
             for (b_idx, prompt), gen in zip(gen_prompts.items(), generated):
                 gen_answer = ''.join([itos.get(t, '') for t in (prompt + gen)[prompt_lens[b_idx]:] if t != 0])
                 true_answer = batch[b_idx]['answer'].strip()
@@ -165,25 +136,16 @@ def save_raw_predictions(model, dataset, task, model_scale, device='cpu', n_samp
     print(f"  Logging {len(samples)} raw predictions for {desc}...")
     
     with torch.no_grad():
-        for item in samples:
+        # Greedy generation (all samples at once)
+        generated = model.greedy_generate([[stoi.get(c, 0) for c in item['prompt']] for item in samples],
+                                          device=device, stop_id=stoi.get('\n', -1))
+        for item, gen_toks in zip(samples, generated):
             prompt_text = item['prompt']
             # Only present when a rule family was sampled (rule_diversity / family OOD)
             rule_family_idx = item.get('rule_family_idx')
             expected_answer = item['answer'].strip()
-            
-            p_toks = [stoi.get(c, 0) for c in prompt_text]
-            gen_toks = list(p_toks)
-            
-            # Greedy generation
-            max_gen = min(20, model.max_len - len(p_toks))
-            stop_id = stoi.get('\n', -1)
-            for _ in range(max_gen):
-                out = model(torch.tensor([gen_toks]).to(device))
-                nxt = out[0, -1, :].argmax().item()
-                gen_toks.append(nxt)
-                if nxt == 0 or nxt == stop_id or len(gen_toks) >= model.max_len: break
-                
-            gen_text = ''.join([itos.get(t, '') for t in gen_toks[len(p_toks):] if t != 0])
+
+            gen_text = ''.join([itos.get(t, '') for t in gen_toks if t != 0])
             
             # Universal extraction: everything up to the first newline
             extracted_answer = gen_text.split('\n')[0].strip()

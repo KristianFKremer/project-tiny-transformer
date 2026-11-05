@@ -98,24 +98,15 @@ def evaluate_noise_robustness(model, task, noise_ratios=[0.0, 0.2, 0.5, 0.8], n_
             digit_level=digit_level, rule_diversity=rule_diversity, hard_icl=hard_icl
         ).build_dataset(return_answer=True)
         total_correct = 0
-        
-        with torch.no_grad():
-            for item in test_data:
-                p_toks = [stoi.get(c, 0) for c in item['prompt']]
-                curr = p_toks[:]
-                stop_id = stoi.get('\n', -1)
-                
-                for _ in range(20):
-                    inp = torch.tensor([curr]).to(device)
-                    out = model(inp)
-                    nxt = out[0, -1, :].argmax().item()
-                    curr.append(nxt)
-                    if nxt == 0 or nxt == stop_id: break
-                
-                gen_text = ''.join([itos.get(t, '') for t in curr[len(p_toks):] if t != 0])
+        prompts = [[stoi.get(c, 0) for c in item['prompt']] for item in test_data]
+        stop_id = stoi.get('\n', -1)
+
+        for i in range(0, len(prompts), 32):
+            generated = model.greedy_generate(prompts[i:i + 32], device=device, stop_id=stop_id)
+            for item, gen_toks in zip(test_data[i:i + 32], generated):
+                gen_text = ''.join([itos.get(t, '') for t in gen_toks if t != 0])
                 # Universal extraction: everything up to the first newline
                 predicted = gen_text.split('\n')[0].strip()
-                
                 if predicted == item['answer'].strip():
                     total_correct += 1
         

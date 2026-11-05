@@ -368,6 +368,35 @@ class TinyTransformer(nn.Module):
         logp = F.log_softmax(self(inp)[0].float(), dim=-1)
         return logp[start:end].gather(-1, tgt[start:end, None]).sum().item(), end - start
 
+    @torch.no_grad()
+    def greedy_generate(self, prompts, device='cpu', max_new=20, stop_id=-1, max_total=None):
+        """
+        Greedy continuation of every token list in prompts, all sequences decoded together.
+        Sequences are right-padded, so under the causal mask the logits at each sequence's last real
+        position are those of a single-sequence forward pass. Per sequence: at most max_new tokens and
+        max_total (default self.max_len) in total; stops after generating the pad token (0) or stop_id.
+        Returns the generated tokens per prompt (prompt excluded).
+        """
+        max_total = self.max_len if max_total is None else max_total
+        gens = [list(p) for p in prompts]
+        budget = [min(max_new, max_total - len(p)) for p in prompts]
+        out = [[] for _ in prompts]
+        active = [i for i, b in enumerate(budget) if b > 0]
+        while active:
+            lens = [len(gens[i]) for i in active]
+            T = max(lens)
+            x = torch.tensor([gens[i] + [0] * (T - len(gens[i])) for i in active], dtype=torch.long, device=device)
+            logits = self(x)
+            nxt = logits[torch.arange(len(active)), torch.tensor(lens) - 1].argmax(dim=-1).tolist()
+            still = []
+            for i, t in zip(active, nxt):
+                gens[i].append(t)
+                out[i].append(t)
+                if not (t == 0 or t == stop_id or len(out[i]) >= budget[i]):
+                    still.append(i)
+            active = still
+        return out
+
     def quick_icl_eval(self, task, stoi, itos, n_samples=100, n_shots=3, max_len=256, device='cpu', dataset=None, digit_level=False, rule_diversity=False, hard_icl=False, return_logprob=False):
         """
         Lightweight ICL evaluation: generates n_samples few-shot prompts,
@@ -386,30 +415,24 @@ class TinyTransformer(nn.Module):
         correct = 0
         sum_logprob, sum_token_logprob = 0.0, 0.0
         with torch.no_grad():
+            prompts = []
             for item in data:
                 p_tokens = [stoi.get(ch, 0) for ch in item['prompt']]
                 if return_logprob:
-                    # One extra forward pass per item (generation below needs up to 20)
+                    # One extra forward pass per item
                     lp, n_tok = self.answer_logprob(p_tokens, [stoi.get(ch, 0) for ch in item['answer']], device=device)
                     sum_logprob += lp
                     sum_token_logprob += lp / max(n_tok, 1)
-                curr = p_tokens[:]
-                stop_id = stoi.get('\n', -1)
-                for _ in range(20):
-                    if len(curr) >= max_len:
-                        break
-                    inp = torch.tensor([curr], dtype=torch.long).to(device)
-                    logits = self(inp)
-                    nxt = logits[0, -1, :].argmax().item()
-                    curr.append(nxt)
-                    if nxt == 0 or nxt == stop_id:
-                        break
-                gen = ''.join([itos.get(t, '') for t in curr[len(p_tokens):] if t != 0])
-                # Universal extraction: everything up to the first newline
-                pred = gen.split('\n')[0].strip()
-                
-                if pred == item['answer'].strip():
-                    correct += 1
+                prompts.append(p_tokens)
+            stop_id = stoi.get('\n', -1)
+            for i in range(0, len(prompts), 32):
+                generated = self.greedy_generate(prompts[i:i + 32], device=device, stop_id=stop_id, max_total=max_len)
+                for item, gen_toks in zip(data[i:i + 32], generated):
+                    gen = ''.join([itos.get(t, '') for t in gen_toks if t != 0])
+                    # Universal extraction: everything up to the first newline
+                    pred = gen.split('\n')[0].strip()
+                    if pred == item['answer'].strip():
+                        correct += 1
         self.train()
         n = max(len(data), 1)
         if return_logprob:
