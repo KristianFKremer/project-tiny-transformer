@@ -68,6 +68,23 @@ def test_width_depth_sweeps_registered_with_fixed_lr():
         assert "--no_lr_finder" in cmd
 
 
+def test_config_names_in_code_exist():
+    # Defaults and lists that name a tt-<size> config must point at a real one (catches stale names after renames)
+    import re
+    pattern = re.compile(r"""['"](tt-[0-9]+[kKmM]?)['"]""")
+    unknown = []
+    for root in ("src", "scripts"):
+        for dirpath, _, files in os.walk(os.path.join(REPO_ROOT, root)):
+            for name in files:
+                if name.endswith(".py"):
+                    path = os.path.join(dirpath, name)
+                    with open(path) as f:
+                        unknown += [f"{os.path.relpath(path, REPO_ROOT)}: {k}" for k in pattern.findall(f.read()) if k not in mc.CONFIGS]
+    with open(os.path.join(REPO_ROOT, "experiment.py")) as f:
+        unknown += [f"experiment.py: {k}" for k in pattern.findall(f.read()) if k not in mc.CONFIGS]
+    assert not unknown, unknown
+
+
 def test_parse_params_handles_controlled_names():
     from src.plots.visualize import parse_params
     assert parse_params("tt-92k") == 92000  # nominal name-based value for the tt-* scaling configs

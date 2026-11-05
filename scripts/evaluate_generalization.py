@@ -14,7 +14,7 @@ from src.runs import DEFAULT_SEED, resolve_checkpoint_dir, results_dir, build_ru
 import glob
 import re
 
-def run_generalization_test(model_scale='tt-3000k', task='addition', checkpoint_dir=None, seed=DEFAULT_SEED):
+def run_generalization_test(model_scale='tt-3M', task='addition', checkpoint_dir=None, seed=DEFAULT_SEED):
     device = 'cuda' if torch.cuda.is_available() else 'cpu'
     print(f"Using device: {device}")
     
@@ -60,7 +60,7 @@ if __name__ == "__main__":
     import argparse
     parser = argparse.ArgumentParser()
     parser.add_argument("--tasks", nargs="+", default=['addition', 'decoding', 'mapping'])
-    parser.add_argument("--configs", nargs="+", default=['tt-1k', 'tt-4k', 'tt-8k', 'tt-14k', 'tt-26k', 'tt-50k', 'tt-150k', 'tt-800k', 'tt-3000k'])
+    parser.add_argument("--configs", nargs="+", default=['tt-2k', 'tt-5k', 'tt-9k', 'tt-14k', 'tt-26k', 'tt-92k', 'tt-141k', 'tt-808k', 'tt-3M'])
     parser.add_argument("--seed", type=int, default=DEFAULT_SEED, help="Seed of the training run (checkpoints/{task}/{config}/seed{N}/).")
     args = parser.parse_args()
     

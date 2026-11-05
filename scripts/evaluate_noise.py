@@ -61,7 +61,7 @@ def plot_noise_robustness(task_results, task, plots_root="results/plots"):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
-    parser.add_argument("--configs", type=str, nargs="+", default=['tt-8k', 'tt-26k', 'tt-150k'])
+    parser.add_argument("--configs", type=str, nargs="+", default=['tt-9k', 'tt-26k', 'tt-141k'])
     parser.add_argument("--tasks", type=str, nargs="+", default=['addition'])
     parser.add_argument("--step", type=int, default=None, help="Specific step to evaluate.")
     parser.add_argument("--samples", type=int, default=200)

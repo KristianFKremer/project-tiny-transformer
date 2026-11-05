@@ -76,7 +76,7 @@ def run_emergence_evaluation(configs, tasks, step=None, results_dir=None, seed=D
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
-    parser.add_argument("--configs", nargs="+", default=['tt-8k', 'tt-26k', 'tt-150k'])
+    parser.add_argument("--configs", nargs="+", default=['tt-9k', 'tt-26k', 'tt-141k'])
     parser.add_argument("--tasks", nargs="+", default=['addition', 'arithmetic_symbolic', 'mapping', 'decoding'])
     parser.add_argument("--step", type=int, default=None, help="Evaluate a specific step.")
     parser.add_argument("--seed", type=int, default=DEFAULT_SEED, help="Seed of the training run (checkpoints/{task}/{config}/seed{N}/).")
