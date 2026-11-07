@@ -3,17 +3,20 @@
     "seed": null,
     "config": null,
     "task": null,
-    "git_commit": "2ba0b0f6880ba0d913dcc3c61a1b8aa6f5804fa5",
+    "git_commit": "05b7af01d309fa00cee81edbd2e242cc9bfbdb54",
     "git_dirty": false,
     "torch_version": "2.9.1+cu130",
-    "timestamp": "2026-11-05T11:53:51+00:00",
+    "timestamp": "2026-11-07T13:15:15+00:00",
     "sweep": "scaling",
     "train_args": [],
     "argv": [
       "--sweep",
       "scaling",
+      "--configs",
+      "tt-3M",
       "--tasks",
-      "decoding"
+      "decoding",
+      "--no_plots"
     ]
   },
   "runs": [
@@ -95,17 +98,15 @@
       "trained": false,
       "status": "ok",
       "returncode": 0,
-      "seconds": 576.1
+      "seconds": 739.1
     },
     {
       "seed": 0,
       "config": "tt-3M",
       "task": "decoding",
-      "done": false,
-      "trained": false,
-      "status": "ok",
-      "returncode": 0,
-      "seconds": 310.8
+      "done": true,
+      "trained": true,
+      "status": "skipped"
     },
     {
       "seed": 1,
@@ -185,7 +186,7 @@
       "trained": false,
       "status": "ok",
       "returncode": 0,
-      "seconds": 552.0
+      "seconds": 732.0
     },
     {
       "seed": 1,
@@ -195,7 +196,7 @@
       "trained": false,
       "status": "ok",
       "returncode": 0,
-      "seconds": 552.3
+      "seconds": 97.1
     },
     {
       "seed": 2,
@@ -275,7 +276,7 @@
       "trained": false,
       "status": "ok",
       "returncode": 0,
-      "seconds": 598.7
+      "seconds": 724.9
     },
     {
       "seed": 2,
@@ -285,7 +286,7 @@
       "trained": false,
       "status": "ok",
       "returncode": 0,
-      "seconds": 709.7
+      "seconds": 1093.5
     },
     {
       "seed": 3,
@@ -365,17 +366,15 @@
       "trained": false,
       "status": "ok",
       "returncode": 0,
-      "seconds": 620.8
+      "seconds": 701.3
     },
     {
       "seed": 3,
       "config": "tt-3M",
       "task": "decoding",
-      "done": false,
-      "trained": false,
-      "status": "ok",
-      "returncode": 0,
-      "seconds": 418.8
+      "done": true,
+      "trained": true,
+      "status": "skipped"
     },
     {
       "seed": 4,
@@ -455,7 +454,7 @@
       "trained": false,
       "status": "ok",
       "returncode": 0,
-      "seconds": 435.1
+      "seconds": 725.2
     },
     {
       "seed": 4,
@@ -465,7 +464,7 @@
       "trained": false,
       "status": "ok",
       "returncode": 0,
-      "seconds": 523.9
+      "seconds": 1061.9
     }
   ]
 }

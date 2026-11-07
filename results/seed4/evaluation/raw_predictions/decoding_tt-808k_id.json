@@ -3,10 +3,10 @@
     "seed": 4,
     "config": "tt-808k",
     "task": "decoding",
-    "git_commit": "2ba0b0f6880ba0d913dcc3c61a1b8aa6f5804fa5",
+    "git_commit": "05b7af01d309fa00cee81edbd2e242cc9bfbdb54",
     "git_dirty": false,
     "torch_version": "2.9.1+cu130",
-    "timestamp": "2026-11-05T15:07:07+00:00",
+    "timestamp": "2026-11-07T13:14:32+00:00",
     "flags": {
       "configs": [
         "tt-808k"
@@ -22,6 +22,7 @@
       "loss_early_stopping": false,
       "steps": null,
       "train_until_convergence": false,
+      "icl_halt": false,
       "digit_level": false,
       "rule_diversity": false,
       "exclude_family_idx": null,
@@ -39,7 +40,7 @@
       "dynamics_samples": 50,
       "no_dynamics_checkpoints": false
     },
-    "checkpoint": "checkpoints/decoding/tt-808k/seed4/model_best_icl.pt",
+    "checkpoint": "checkpoints/decoding/tt-808k/seed4/model_latest.pt",
     "step": null,
     "eval_seed": 0,
     "digit_level": false,
@@ -60,9 +61,9 @@
     {
       "prompt": "L -> U\nJ -> M\nG -> E\nD -> G\nC -> L\nL -> ",
       "expected_answer": "U",
-      "generated_text": "M\n",
-      "extracted_answer": "M",
-      "is_correct": false
+      "generated_text": "U\n",
+      "extracted_answer": "U",
+      "is_correct": true
     },
     {
       "prompt": "X -> U\nE -> T\nB -> E\nH -> X\nQ -> Y\nX -> ",
@@ -74,9 +75,9 @@
     {
       "prompt": "B -> B\nP -> H\nJ -> A\nY -> J\nZ -> M\nB -> ",
       "expected_answer": "B",
-      "generated_text": "H\n",
-      "extracted_answer": "H",
-      "is_correct": false
+      "generated_text": "B\n",
+      "extracted_answer": "B",
+      "is_correct": true
     },
     {
       "prompt": "R -> Q\nX -> O\nF -> X\nO -> G\nG -> I\nO -> ",

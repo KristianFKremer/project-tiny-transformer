@@ -3,10 +3,10 @@
     "seed": 2,
     "config": "tt-808k",
     "task": "decoding",
-    "git_commit": "2ba0b0f6880ba0d913dcc3c61a1b8aa6f5804fa5",
+    "git_commit": "05b7af01d309fa00cee81edbd2e242cc9bfbdb54",
     "git_dirty": false,
     "torch_version": "2.9.1+cu130",
-    "timestamp": "2026-11-05T13:45:13+00:00",
+    "timestamp": "2026-11-07T12:50:46+00:00",
     "flags": {
       "configs": [
         "tt-808k"
@@ -22,6 +22,7 @@
       "loss_early_stopping": false,
       "steps": null,
       "train_until_convergence": false,
+      "icl_halt": false,
       "digit_level": false,
       "rule_diversity": false,
       "exclude_family_idx": null,
@@ -39,7 +40,7 @@
       "dynamics_samples": 50,
       "no_dynamics_checkpoints": false
     },
-    "checkpoint": "checkpoints/decoding/tt-808k/seed2/model_best_icl.pt",
+    "checkpoint": "checkpoints/decoding/tt-808k/seed2/model_latest.pt",
     "step": null,
     "eval_seed": 0,
     "digit_level": false,
@@ -53,8 +54,8 @@
     {
       "prompt": "@ -> #\n7 -> !\n0 -> 4\n8 -> 9\n! -> @\n0 -> ",
       "expected_answer": "4",
-      "generated_text": "G\n",
-      "extracted_answer": "G",
+      "generated_text": "J\n",
+      "extracted_answer": "J",
       "is_correct": false
     },
     {
@@ -158,8 +159,8 @@
     {
       "prompt": "# -> &\n6 -> 4\n) -> (\n( -> 2\n% -> @\n( -> ",
       "expected_answer": "2",
-      "generated_text": "H\n",
-      "extracted_answer": "H",
+      "generated_text": "J\n",
+      "extracted_answer": "J",
       "is_correct": false
     },
     {

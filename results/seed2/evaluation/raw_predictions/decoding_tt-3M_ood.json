@@ -3,10 +3,10 @@
     "seed": 2,
     "config": "tt-3M",
     "task": "decoding",
-    "git_commit": "2ba0b0f6880ba0d913dcc3c61a1b8aa6f5804fa5",
+    "git_commit": "05b7af01d309fa00cee81edbd2e242cc9bfbdb54",
     "git_dirty": false,
     "torch_version": "2.9.1+cu130",
-    "timestamp": "2026-11-05T13:57:03+00:00",
+    "timestamp": "2026-11-07T13:34:52+00:00",
     "flags": {
       "configs": [
         "tt-3M"
@@ -22,6 +22,7 @@
       "loss_early_stopping": false,
       "steps": null,
       "train_until_convergence": false,
+      "icl_halt": false,
       "digit_level": false,
       "rule_diversity": false,
       "exclude_family_idx": null,
@@ -39,7 +40,7 @@
       "dynamics_samples": 50,
       "no_dynamics_checkpoints": false
     },
-    "checkpoint": "checkpoints/decoding/tt-3M/seed2/model_best_icl.pt",
+    "checkpoint": "checkpoints/decoding/tt-3M/seed2/model_latest.pt",
     "step": null,
     "eval_seed": 0,
     "digit_level": false,
@@ -81,8 +82,8 @@
     {
       "prompt": "0 -> 1\n* -> ^\n7 -> (\n$ -> *\n& -> 9\n$ -> ",
       "expected_answer": "*",
-      "generated_text": "X\n",
-      "extracted_answer": "X",
+      "generated_text": "E\n",
+      "extracted_answer": "E",
       "is_correct": false
     },
     {
@@ -109,8 +110,8 @@
     {
       "prompt": "# -> (\n7 -> @\n^ -> &\n( -> 1\n* -> 0\n^ -> ",
       "expected_answer": "&",
-      "generated_text": "U\n",
-      "extracted_answer": "U",
+      "generated_text": "E\n",
+      "extracted_answer": "E",
       "is_correct": false
     },
     {
@@ -123,8 +124,8 @@
     {
       "prompt": "9 -> 6\n& -> 9\n* -> @\n@ -> #\n% -> 0\n@ -> ",
       "expected_answer": "#",
-      "generated_text": "U\n",
-      "extracted_answer": "U",
+      "generated_text": "E\n",
+      "extracted_answer": "E",
       "is_correct": false
     },
     {
@@ -165,15 +166,15 @@
     {
       "prompt": ") -> 6\n( -> 4\n8 -> %\n1 -> @\n9 -> 8\n1 -> ",
       "expected_answer": "@",
-      "generated_text": "H\n",
-      "extracted_answer": "H",
+      "generated_text": "C\n",
+      "extracted_answer": "C",
       "is_correct": false
     },
     {
       "prompt": "* -> )\n8 -> 0\n$ -> @\n9 -> 6\n4 -> #\n* -> ",
       "expected_answer": ")",
-      "generated_text": "B\n",
-      "extracted_answer": "B",
+      "generated_text": "J\n",
+      "extracted_answer": "J",
       "is_correct": false
     },
     {
