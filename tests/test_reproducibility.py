@@ -82,6 +82,22 @@ def test_run_meta_and_log_loading(tmp_path):
     assert m == {} and metrics[0]["step"] == 5
 
 
+def test_git_dirty_ignores_tracked_results(tmp_path):
+    def git(*args):
+        subprocess.run(["git", *args], cwd=tmp_path, check=True, capture_output=True)
+    git("init", "-q")
+    for rel in ("src/code.py", "results/seed0/out.json"):
+        _touch(str(tmp_path / rel), b"v1")
+    git("add", ".")
+    git("-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "-m", "init")
+    assert runs.get_git_info(str(tmp_path))["git_dirty"] is False
+    # Runs rewrite tracked result files; that is not a code change
+    _touch(str(tmp_path / "results/seed0/out.json"), b"v2")
+    assert runs.get_git_info(str(tmp_path))["git_dirty"] is False
+    _touch(str(tmp_path / "src/code.py"), b"v2")
+    assert runs.get_git_info(str(tmp_path))["git_dirty"] is True
+
+
 # --- Training ---
 
 def _tiny_model():
@@ -108,6 +124,25 @@ def test_fit_writes_meta_log_and_is_seed_deterministic(tmp_path):
     with open(log_file) as f:
         data = json.load(f)
     assert data["meta"]["seed"] == 0 and data["metrics"][-1]["step"] == 3
+
+
+def test_fit_final_log_entry_keeps_train_and_test_apart(tmp_path):
+    set_seed(0)
+    model = _tiny_model()
+    test_x = torch.randint(1, 20, (4, 16))
+    test_batch = lambda bs: (test_x[:, :-1], test_x[:, 1:])
+    log_file = str(tmp_path / "log.json")
+    model.fit(_data_fn, steps=3, batch_size=4, device="cpu", log_file=log_file, test_data_fn=test_batch)
+    with open(log_file) as f:
+        final = json.load(f)["metrics"][-1]
+    model.eval()
+    with torch.no_grad():
+        logits = model(test_x[:, :-1])
+    # The final test loss is pure cross-entropy, like the periodic test evaluations (no label smoothing)
+    pure = torch.nn.functional.cross_entropy(logits.reshape(-1, logits.size(-1)), test_x[:, 1:].reshape(-1), ignore_index=0)
+    assert final["test_loss"] == round(pure.item(), 4)
+    # "loss" stays the training loss of the last step (label-smoothed, on training data)
+    assert final["loss"] != final["test_loss"]
 
 
 def test_experiment_cli_has_seed_flags():

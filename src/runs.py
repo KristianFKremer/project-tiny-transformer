@@ -180,14 +180,15 @@ def interp_dir(seed=DEFAULT_SEED, root=RESULTS_ROOT):
 # --- Metadata ---
 
 def get_git_info(repo_root=REPO_ROOT):
-    """Commit hash and dirty flag of the source tree, or None values if git is unavailable."""
+    """Commit hash and dirty flag of the source tree, or None values if git is unavailable.
+    Tracked files under results/ are outputs that runs rewrite, so they don't count as dirty."""
     info = {"git_commit": None, "git_dirty": None}
     try:
         info["git_commit"] = subprocess.run(
             ["git", "rev-parse", "HEAD"], cwd=repo_root, capture_output=True, text=True, timeout=10, check=True
         ).stdout.strip() or None
         status = subprocess.run(
-            ["git", "status", "--porcelain", "--untracked-files=no"], cwd=repo_root,
+            ["git", "status", "--porcelain", "--untracked-files=no", "--", ".", ":(exclude)results"], cwd=repo_root,
             capture_output=True, text=True, timeout=10, check=True
         ).stdout
         info["git_dirty"] = bool(status.strip())

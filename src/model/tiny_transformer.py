@@ -769,7 +769,8 @@ class TinyTransformer(nn.Module):
                         t_mask = None
                     t_inp, t_tgt = t_inp.to(device), t_tgt.to(device)
                     t_logits = self(t_inp)
-                    test_loss = F.cross_entropy(t_logits.reshape(-1, t_logits.size(-1)), t_tgt.reshape(-1), ignore_index=0, label_smoothing=label_smoothing)
+                    # Same pure cross-entropy as the periodic test evaluations
+                    test_loss = F.cross_entropy(t_logits.reshape(-1, t_logits.size(-1)), t_tgt.reshape(-1), ignore_index=0, label_smoothing=0.0)
                     monitor_loss = test_loss.item()
                     
                     t_pred = t_logits.argmax(dim=-1)
@@ -787,8 +788,8 @@ class TinyTransformer(nn.Module):
             if log_file:
                 metric_entry = {
                     "step": final_step,
-                    "loss": round(monitor_loss if test_data_fn else loss.item(), 4),
-                    "accuracy": round(monitor_acc if test_data_fn else accuracy.item(), 4),
+                    "loss": round(loss.item(), 4),
+                    "accuracy": round(accuracy.item(), 4),
                     "icl_accuracy": round(current_icl_acc, 4),
                     "lr": round(scheduler.get_last_lr()[0], 6)
                 }
