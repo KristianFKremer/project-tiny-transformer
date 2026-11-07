@@ -11,6 +11,10 @@ Reads results/seed{N}/evaluation/suite_{task}.json (written by src/evaluation/su
     results/aggregate/{name}_thresholds.csv        emergence threshold per task/k-shot/axis (across seeds)
     results/plots/aggregate/{name}_{task}_{axis}.png
 
+LR-grid sweeps (configs named {base}-lr{lr}, e.g. scaling_lr): one LR per task and config is kept,
+chosen on validation data (see select_lrs), and reported under the base config name. The choice is
+in {name}_lr_selection.csv, every LR's numbers in {name}_by_lr_table.csv.
+
 Metrics: accuracy = exact match in % (as stored in the suite JSON), logprob = mean teacher-forced
 log p(correct answer) (natural log, summed over answer tokens), token_logprob = per-token mean,
 answer_prob = mean p(correct answer). std is the sample std (ddof=1; 0 for a single seed).
@@ -37,8 +41,8 @@ import re
 
 import numpy as np
 
-from src.configs.model_configs import config, count_params
-from src.runs import RESULTS_ROOT, parse_seed_tag, resolve_results_dir, build_run_meta
+from src.configs.model_configs import config, count_params, split_lr_configkey
+from src.runs import RESULTS_ROOT, parse_seed_tag, resolve_results_dir, build_run_meta, training_log_path, load_training_log
 
 METRICS = {
     # name in the table -> key template in suite_{task}.json
@@ -89,6 +93,56 @@ def load_suite_results(seeds, tasks, configs=None, results_root=RESULTS_ROOT):
 
 def shots_in(entry):
     return sorted(int(m.group(1)) for k in entry for m in [re.fullmatch(r"(\d+)_shot_accuracy", k)] if m)
+
+
+# --- LR selection (LR-grid sweeps) ---
+
+def final_validation(task, configkey, seed, results_root=RESULTS_ROOT):
+    """(icl_accuracy, icl_logprob) of the last training-log entry (the final model), or (None, None)."""
+    path = training_log_path(task, configkey, seed, root=results_root)
+    if not os.path.exists(path):
+        return None, None
+    _, metrics = load_training_log(path)
+    if not metrics:
+        return None, None
+    return metrics[-1].get("icl_accuracy"), metrics[-1].get("icl_logprob")
+
+
+def select_lrs(records, results_root=RESULTS_ROOT):
+    """
+    One LR per (task, base config) for LR-grid configs ({base}-lr{lr}): the LR with the highest mean
+    final validation ICL accuracy over seeds, ties broken by the mean validation answer log-prob. The
+    validation set is the 3-shot ICL set checked during training (200 prompts drawn from the training
+    seed's stream), so the suite's test prompts play no part in the choice. at_grid_edge marks a choice
+    at the smallest or largest LR tried (the best LR may lie outside the grid).
+    Returns (selection rows, records with each chosen LR renamed to its base config). Records of
+    configs without an LR suffix are passed through unchanged.
+    """
+    groups, chosen_records = {}, {}
+    for (task, c, s), entry in records.items():
+        base, lr = split_lr_configkey(c)
+        if lr is None:
+            chosen_records[(task, c, s)] = entry
+        else:
+            groups.setdefault((task, base), {}).setdefault(lr, []).append((s, c))
+
+    rows = []
+    for (task, base), by_lr in sorted(groups.items(), key=lambda kv: (kv[0][0], config_info(kv[0][1])["params"] or 0, kv[0][1])):
+        scores = {}
+        for lr, runs in by_lr.items():
+            vals = [final_validation(task, c, s, results_root) for s, c in runs]
+            scores[lr] = (summarize([a for a, _ in vals]), summarize([lp for _, lp in vals]))
+        rank = lambda lr: tuple(-math.inf if st["mean"] is None else st["mean"] for st in scores[lr])
+        best = max(scores, key=rank)
+        edge = len(scores) > 1 and best in (min(scores), max(scores))
+        for lr in sorted(scores):
+            acc, lp = scores[lr]
+            rows.append({"task": task, "config": base, "lr": lr, "selected": lr == best, "at_grid_edge": edge,
+                         "val_icl_accuracy_mean": acc["mean"], "val_icl_accuracy_std": acc["std"],
+                         "val_icl_logprob_mean": lp["mean"], "n_seeds": acc["n"]})
+        for s, c in by_lr[best]:
+            chosen_records[(task, base, s)] = records[(task, c, s)]
+    return rows, chosen_records
 
 
 # --- Statistics ---
@@ -290,11 +344,17 @@ def main(argv=None):
     out_dir = args.out_dir or os.path.join(args.results_root, "aggregate")
     plot_dir = args.plot_dir or os.path.join(args.results_root, "plots", "aggregate")
 
-    records = load_suite_results(seeds, tasks, configs, args.results_root)
-    if not records:
+    all_records = load_suite_results(seeds, tasks, configs, args.results_root)
+    if not all_records:
         print(f"No suite results found for seeds {seeds} / tasks {tasks} under {args.results_root}/seed*/evaluation/.")
         return 1
+    # LR-grid configs: keep one LR per config (chosen on validation), named after the base config
+    lr_rows, records = select_lrs(all_records, args.results_root)
     result = aggregate(records, threshold=args.threshold, axes=args.axes)
+    if lr_rows:
+        chosen = {(r["task"], r["config"]): r["lr"] for r in lr_rows if r["selected"]}
+        for row in result["table"] + result["scalars"]:
+            row["lr"] = chosen.get((row["task"], row["config"]))
     found = sorted({s for _, _, s in records})
     missing = sorted(set(seeds) - set(found))
     print(f"Aggregating '{name}': {len(records)} (task, config, seed) results, seeds found {found}" + (f", missing {missing}" if missing else ""))
@@ -304,10 +364,23 @@ def main(argv=None):
     json_path = os.path.join(out_dir, f"{name}_table.json")
     os.makedirs(out_dir, exist_ok=True)
     with open(json_path, "w") as f:
-        json.dump({"meta": meta, **result}, f, indent=2)
+        json.dump({"meta": meta, **result, **({"lr_selection": lr_rows} if lr_rows else {})}, f, indent=2)
     write_csv(os.path.join(out_dir, f"{name}_table.csv"), result["table"])
     write_csv(os.path.join(out_dir, f"{name}_thresholds.csv"), result["thresholds"], drop=("per_seed",))
     print(f"  Tables: {json_path}, {name}_table.csv, {name}_thresholds.csv")
+    if lr_rows:
+        # Every LR of the grid, for comparison (thresholds and plots use the chosen LR only)
+        write_csv(os.path.join(out_dir, f"{name}_lr_selection.csv"), lr_rows)
+        write_csv(os.path.join(out_dir, f"{name}_by_lr_table.csv"), aggregate(all_records, threshold=args.threshold, axes=["params"])["table"])
+        print(f"  LR selection: {name}_lr_selection.csv, every LR: {name}_by_lr_table.csv")
+        for r in lr_rows:
+            if r["selected"]:
+                others = ", ".join(f"{o['lr']:g}: {o['val_icl_accuracy_mean']:.2f}" for o in lr_rows
+                                   if (o["task"], o["config"]) == (r["task"], r["config"]) and not o["selected"]
+                                   and o["val_icl_accuracy_mean"] is not None)
+                acc = "n/a" if r["val_icl_accuracy_mean"] is None else f"{r['val_icl_accuracy_mean']:.2f}"
+                print(f"  lr {r['task']:10s} {r['config']:8s}: {r['lr']:g} (val ICL acc {acc}; {others or 'no other LR'})"
+                      + ("  [at grid edge]" if r["at_grid_edge"] else ""))
 
     for t in result["thresholds"]:
         if t["mean"] is None:

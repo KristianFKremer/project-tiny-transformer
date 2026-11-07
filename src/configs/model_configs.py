@@ -1,3 +1,6 @@
+import math
+import re
+
 # --- Controlled sweeps (Phase 2) ---
 # The tt-* scaling configs (CONFIGS below) change depth, width, heads, LR and steps together, so a
 # "threshold" between two of them can't be attributed to any one factor. The controlled
@@ -165,12 +168,37 @@ CONFIGS = {
 }
 
 
+# --- LR grid for the tt-* scaling configs ---
+# The LR finder picks peak LRs of 2-9e-2 for the smallest scaling configs (about 1e-3 for tt-808k).
+# At those LRs tt-9k and tt-14k never learned 1-shot decoding in 10k steps; at a fixed 1e-3 every seed
+# did. The parameter threshold was mostly an LR effect. So the scaling sweep is also run on a fixed LR
+# grid, and one LR per config is chosen on validation data (scripts/aggregate_seeds.py).
+# A grid config is named {base}-lr{lr}, e.g. tt-14k-lr1e-3: the base config at that fixed learning
+# rate, without the LR finder. Nothing else changes, so it has the base config's parameter count.
+SCALING_LR_GRID = [3e-4, 1e-3, 3e-3]
+
+
+def lr_configkey(base, lr):
+    """LR-grid config name: lr_configkey('tt-14k', 3e-4) -> 'tt-14k-lr3e-4'."""
+    exponent = math.floor(math.log10(lr))
+    return f"{base}-lr{lr / 10 ** exponent:g}e{exponent}"
+
+
+def split_lr_configkey(configkey):
+    """(base config, lr) for an LR-grid name like tt-14k-lr1e-3, else (configkey, None)."""
+    m = re.fullmatch(r"(.+)-lr(\d+(?:\.\d+)?e-?\d+)", configkey)
+    return (m.group(1), float(m.group(2))) if m else (configkey, None)
+
+
 def config(configkey):
     """Return model configuration based on the given scale."""
     configs = CONFIGS
     if configkey not in configs:
+        base, lr = split_lr_configkey(configkey)
+        if lr is not None and base in configs:
+            return {**configs[base], 'learning_rate': lr, 'lr_finder': False}
         raise ValueError(f"Unknown configuration '{configkey}'. Available configurations: {list(configs.keys())}")
-    
+
     return configs[configkey]
 
 

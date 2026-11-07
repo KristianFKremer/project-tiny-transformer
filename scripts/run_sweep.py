@@ -14,7 +14,8 @@ can simply be re-launched: a run that was trained but not evaluated is re-run, w
 final step and only evaluates, and an interrupted run resumes from its last checkpoint (exactly, via
 the saved training state, see TinyTransformer.fit). Progress is recorded in results/sweeps/{sweep}.json.
 
-Registered sweeps: scaling (the original tt-* configs), width (depth 3, dim 8 -> 128),
+Registered sweeps: scaling (the original tt-* configs), scaling_lr (the same configs on a fixed LR
+grid instead of the LR finder), width (depth 3, dim 8 -> 128),
 depth (dim 64, depth 1 -> 8) and dynamics (configs around the ICL threshold trained with
 --log_dynamics, then plotted by scripts/plot_dynamics.py); `--list` shows them. New sweeps are added by registering an
 entry in SWEEPS. At the end the per-seed results are aggregated (mean ± std, emergence
@@ -35,7 +36,7 @@ import time
 from dataclasses import dataclass, asdict
 
 from src.runs import CHECKPOINT_ROOT, RESULTS_ROOT, is_run_complete, is_dynamics_complete, is_run_evaluated, build_run_meta
-from src.configs.model_configs import WIDTH_SWEEP_CONFIGS, DEPTH_SWEEP_CONFIGS
+from src.configs.model_configs import WIDTH_SWEEP_CONFIGS, DEPTH_SWEEP_CONFIGS, SCALING_LR_GRID, lr_configkey
 
 SCALING_CONFIGS = ['tt-2k', 'tt-5k', 'tt-9k', 'tt-14k', 'tt-26k', 'tt-92k', 'tt-141k', 'tt-808k', 'tt-3M']
 
@@ -44,6 +45,15 @@ SWEEPS = {
     "scaling": {
         "description": "9-config parameter-scaling sweep (depth/width/heads vary together) on mapping, decoding, addition.",
         "configs": SCALING_CONFIGS,
+        "tasks": ['mapping', 'decoding', 'addition'],
+        "seeds": [0, 1, 2, 3, 4],
+        "train_args": [],
+    },
+    # The scaling configs at each LR of a fixed grid instead of the LR finder (tt-14k-lr1e-3, ...; see
+    # SCALING_LR_GRID). aggregate_seeds.py picks one LR per config on validation data.
+    "scaling_lr": {
+        "description": "Scaling configs x fixed LR grid (3e-4, 1e-3, 3e-3), best LR per config chosen on validation, on mapping, decoding, addition.",
+        "configs": [lr_configkey(c, lr) for c in SCALING_CONFIGS for lr in SCALING_LR_GRID],
         "tasks": ['mapping', 'decoding', 'addition'],
         "seeds": [0, 1, 2, 3, 4],
         "train_args": [],

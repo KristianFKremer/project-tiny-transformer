@@ -59,6 +59,27 @@ def test_controlled_sweeps_vary_one_factor():
     assert config("tt-5k")["depth"] == 2 and "lr_finder" not in config("tt-5k")
 
 
+def test_lr_grid_configs():
+    assert mc.lr_configkey("tt-14k", 3e-4) == "tt-14k-lr3e-4" and mc.lr_configkey("tt-3M", 1e-3) == "tt-3M-lr1e-3"
+    assert mc.split_lr_configkey("tt-14k") == ("tt-14k", None)
+    assert mc.split_lr_configkey("tt-w64-d3") == ("tt-w64-d3", None)
+    for base in run_sweep.SCALING_CONFIGS:
+        for lr in mc.SCALING_LR_GRID:
+            key = mc.lr_configkey(base, lr)
+            assert mc.split_lr_configkey(key) == (base, lr)
+            cfg = config(key)
+            # Only the LR changes, and it is used as-is (no LR finder)
+            assert cfg["learning_rate"] == lr and cfg["lr_finder"] is False
+            assert {k: v for k, v in cfg.items() if k not in ("learning_rate", "lr_finder")} == \
+                   {k: v for k, v in config(base).items() if k != "learning_rate"}
+            assert count_params(key) == count_params(base)
+    with pytest.raises(ValueError):
+        config("tt-nope-lr1e-3")
+    sweep = run_sweep.SWEEPS["scaling_lr"]
+    assert len(sweep["configs"]) == len(run_sweep.SCALING_CONFIGS) * len(mc.SCALING_LR_GRID)
+    assert "--no_lr_finder" not in sweep["train_args"]   # the configs themselves skip the LR finder
+
+
 def test_width_depth_sweeps_registered_with_fixed_lr():
     for name, configs in (("width", mc.WIDTH_SWEEP_CONFIGS), ("depth", mc.DEPTH_SWEEP_CONFIGS)):
         spec = run_sweep.SWEEPS[name]
@@ -241,6 +262,54 @@ def test_aggregate_seeds_on_fake_results(tmp_path):
     assert trows and "per_seed" not in trows[0]
     for axis in ("params", "dim"):
         assert os.path.exists(os.path.join(root, "plots", "aggregate", f"width_mapping_{axis}.png"))
+
+
+def _write_fake_final_log(root, seed, task, configkey, icl_accuracy, icl_logprob):
+    from src.runs import training_log_path
+    path = training_log_path(task, configkey, seed, root=root)
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, "w") as f:
+        json.dump({"meta": {}, "metrics": [{"step": 10, "icl_accuracy": 0.0},
+                                           {"step": 20, "icl_accuracy": icl_accuracy, "icl_logprob": icl_logprob}]}, f)
+
+
+def test_aggregate_selects_lr_on_validation(tmp_path):
+    root = str(tmp_path / "results")
+    lrk = mc.lr_configkey
+    # tt-2k: 1e-3 is best on validation, 3e-3 is best on the test prompts -> 1e-3 must win (inside the grid).
+    # tt-5k: validation accuracy ties, the log-prob tie-break picks 3e-3 (the grid edge).
+    test_acc = {lrk("tt-2k", 3e-4): 0, lrk("tt-2k", 1e-3): 40, lrk("tt-2k", 3e-3): 100,
+                lrk("tt-5k", 1e-3): 70, lrk("tt-5k", 3e-3): 80}
+    val = {lrk("tt-2k", 3e-4): (0.1, -3.0), lrk("tt-2k", 1e-3): (0.6, -1.0), lrk("tt-2k", 3e-3): (0.2, -2.0),
+           lrk("tt-5k", 1e-3): (0.9, -0.5), lrk("tt-5k", 3e-3): (0.9, -0.2)}
+    for seed in (0, 1):
+        _write_fake_suite(root, seed, "decoding", test_acc)
+        for key, (acc, lp) in val.items():
+            _write_fake_final_log(root, seed, "decoding", key, acc, lp)
+
+    rc = aggregate_seeds.main(["--configs", *test_acc, "--tasks", "decoding", "--seeds", "0", "1",
+                               "--results_root", root, "--name", "lrtest", "--no_plots"])
+    assert rc == 0
+    out = os.path.join(root, "aggregate")
+    with open(os.path.join(out, "lrtest_lr_selection.csv")) as f:
+        sel = {(r["config"], float(r["lr"])): r for r in csv.DictReader(f)}
+    assert len(sel) == 5
+    assert sel[("tt-2k", 1e-3)]["selected"] == "True" and sel[("tt-2k", 1e-3)]["at_grid_edge"] == "False"
+    assert sel[("tt-2k", 3e-3)]["selected"] == "False"
+    assert float(sel[("tt-2k", 1e-3)]["val_icl_accuracy_mean"]) == pytest.approx(0.6)
+    assert sel[("tt-5k", 3e-3)]["selected"] == "True" and sel[("tt-5k", 3e-3)]["at_grid_edge"] == "True"
+
+    with open(os.path.join(out, "lrtest_table.json")) as f:
+        result = json.load(f)
+    rows = {r["config"]: r for r in result["table"] if r["k_shot"] == 5}
+    # Reported under the base config, with the chosen LR's test numbers
+    assert set(rows) == {"tt-2k", "tt-5k"}
+    assert rows["tt-2k"]["lr"] == 1e-3 and rows["tt-2k"]["accuracy_mean"] == 40
+    assert rows["tt-5k"]["lr"] == 3e-3 and rows["tt-5k"]["accuracy_mean"] == 80
+    assert rows["tt-2k"]["params"] == count_params("tt-2k")
+    assert len(result["lr_selection"]) == 5
+    with open(os.path.join(out, "lrtest_by_lr_table.csv")) as f:
+        assert {r["config"] for r in csv.DictReader(f)} == set(test_acc)
 
 
 def test_aggregate_seeds_no_results(tmp_path):
