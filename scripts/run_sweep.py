@@ -14,8 +14,18 @@ can simply be re-launched: a run that was trained but not evaluated is re-run, w
 final step and only evaluates, and an interrupted run resumes from its last checkpoint (exactly, via
 the saved training state, see TinyTransformer.fit). Progress is recorded in results/sweeps/{sweep}.json.
 
+Probe sweeps (an entry with "probe_steps", e.g. scaling_lr_probe) train in two phases. First every LR
+of the grid runs to step probe_steps under the full run's LR schedule (experiment.py --pause_at_step)
+and pauses there with an exact-resume checkpoint. Then, per task and base config, the LR with the best
+validation at that step, pooled over all of the sweep's seeds (aggregate_seeds.rank_lrs), is trained
+to the end; that resumed run is identical to an uninterrupted one. The other LRs stay paused. Runs
+that are already past probe_steps (e.g. full scaling_lr runs: same config names) count as probed. A
+sweep run on a subset of the seeds stops after its probes until the other seeds are probed too; run
+it again then, to continue the chosen LRs.
+
 Registered sweeps: scaling (the original tt-* configs), scaling_lr (the same configs on a fixed LR
-grid instead of the LR finder), width (depth 3, dim 8 -> 128),
+grid instead of the LR finder), scaling_lr_probe (that grid plus 1e-2, probed for 3000 steps),
+width (depth 3, dim 8 -> 128),
 depth (dim 64, depth 1 -> 8) and dynamics (configs around the ICL threshold trained with
 --log_dynamics, then plotted by scripts/plot_dynamics.py); `--list` shows them. New sweeps are added by registering an
 entry in SWEEPS. At the end the per-seed results are aggregated (mean ± std, emergence
@@ -36,7 +46,9 @@ import time
 from dataclasses import dataclass, asdict
 
 from src.runs import CHECKPOINT_ROOT, RESULTS_ROOT, is_run_complete, is_dynamics_complete, is_run_evaluated, build_run_meta
-from src.configs.model_configs import WIDTH_SWEEP_CONFIGS, DEPTH_SWEEP_CONFIGS, SCALING_LR_GRID, lr_configkey
+from src.configs.model_configs import (WIDTH_SWEEP_CONFIGS, DEPTH_SWEEP_CONFIGS, SCALING_LR_GRID, SCALING_LR_PROBE_GRID,
+                                       lr_configkey, split_lr_configkey)
+from aggregate_seeds import validation_at, rank_lrs
 
 SCALING_CONFIGS = ['tt-2k', 'tt-5k', 'tt-9k', 'tt-14k', 'tt-26k', 'tt-92k', 'tt-141k', 'tt-808k', 'tt-3M']
 
@@ -57,6 +69,17 @@ SWEEPS = {
         "tasks": ['mapping', 'decoding', 'addition'],
         "seeds": [0, 1, 2, 3, 4],
         "train_args": [],
+    },
+    # The same configs, but every LR only trains its first probe_steps steps; per config the best LR on
+    # validation at that step is trained to the end (see the module docstring). About half the steps of
+    # the full grid; on decoding a 3000-step probe picked the full grid's LR for 5 of 9 configs.
+    "scaling_lr_probe": {
+        "description": "Scaling configs x LR grid (3e-4 ... 1e-2) probed for 3000 steps, only the best LR per config (on validation) trained to the end, on mapping, decoding, addition.",
+        "configs": [lr_configkey(c, lr) for c in SCALING_CONFIGS for lr in SCALING_LR_PROBE_GRID],
+        "tasks": ['mapping', 'decoding', 'addition'],
+        "seeds": [0, 1, 2, 3, 4],
+        "train_args": [],
+        "probe_steps": 3000,
     },
     # Controlled sweeps: one architectural factor varies, everything else (heads, mlp ratio,
     # batch, steps, dropout, LR) is fixed. --no_lr_finder keeps the LR identical across runs.
@@ -127,6 +150,24 @@ def run_done(spec, task, configkey, seed, checkpoint_root, results_root, needs_e
     return trained and (not needs_eval or is_run_evaluated(task, configkey, seed, results_root=results_root))
 
 
+def probe_reached(task, configkey, seed, step, results_root):
+    """The run's validation at `step` is in its training log (paused there, or trained past it)."""
+    return validation_at(task, configkey, seed, step, results_root)[0] is not None
+
+
+def probe_choice(spec, task, lr_configs, results_root):
+    """
+    Probe sweeps: the config of one (task, base config) that is trained to the end, i.e. the LR that
+    aggregate_seeds.rank_lrs picks on the validation at probe_steps over all of the sweep's seeds, or
+    None while any of those probes is missing. lr_configs: {lr: configkey}.
+    """
+    step, seeds = spec["probe_steps"], spec["seeds"]
+    if not all(probe_reached(task, c, s, step, results_root) for c in lr_configs.values() for s in seeds):
+        return None
+    best, _ = rank_lrs(task, {lr: [(s, c) for s in seeds] for lr, c in lr_configs.items()}, results_root, step)
+    return lr_configs[best]
+
+
 def build_command(run, python, train_args):
     return [
         python, "experiment.py",
@@ -166,15 +207,39 @@ def main():
     train_args = list(spec["train_args"]) + passthrough
     plan = build_plan(args.sweep, args.configs, args.tasks, args.seeds, train_args=train_args)
     needs_eval = "--no_eval" not in train_args
-    todo = [r for r in plan if not r.done]
-    print(f"Sweep '{args.sweep}': {len(plan)} runs, {len(plan) - len(todo)} already complete, {len(todo)} to run.")
+    checkpoint_root, results_root = os.path.join(REPO_ROOT, CHECKPOINT_ROOT), os.path.join(REPO_ROOT, RESULTS_ROOT)
+    probe_steps = spec.get("probe_steps")
+    if probe_steps:
+        if any(split_lr_configkey(r.config)[1] is None for r in plan):
+            parser.error(f"Probe sweep '{args.sweep}' needs LR-grid configs ({{base}}-lr{{lr}}).")
+        probe_args = train_args + ["--pause_at_step", str(probe_steps)]
+        to_probe = {i for i, r in enumerate(plan)
+                    if not r.trained and not probe_reached(r.task, r.config, r.seed, probe_steps, results_root)}
+        groups = {}   # (task, base config) -> {lr: config}
+        for r in plan:
+            base, lr = split_lr_configkey(r.config)
+            groups.setdefault((r.task, base), {})[lr] = r.config
+        print(f"Probe sweep '{args.sweep}': {len(plan)} runs, {len(plan) - len(to_probe)} already at step {probe_steps}, "
+              f"{len(to_probe)} to probe; per config only the best LR is trained to the end.")
+    else:
+        todo = [r for r in plan if not r.done]
+        print(f"Sweep '{args.sweep}': {len(plan)} runs, {len(plan) - len(todo)} already complete, {len(todo)} to run.")
     if train_args:
         print(f"Extra experiment.py flags: {' '.join(train_args)}")
 
     if args.dry_run:
-        for r in plan:
-            status = "done" if r.done else ("eval" if r.trained and spec.get("complete") != "dynamics" else "todo")
-            print(f"  [{status}] seed={r.seed:<3d} {r.config:8s} {r.task:10s} $ {shlex.join(build_command(r, 'python', train_args))}")
+        for i, r in enumerate(plan):
+            if probe_steps:
+                status = "done" if r.done else ("probe" if i in to_probe else "probed")
+                cmd = build_command(r, 'python', probe_args if i in to_probe else train_args)
+            else:
+                status = "done" if r.done else ("eval" if r.trained and spec.get("complete") != "dynamics" else "todo")
+                cmd = build_command(r, 'python', train_args)
+            print(f"  [{status}] seed={r.seed:<3d} {r.config:8s} {r.task:10s} $ {shlex.join(cmd)}")
+        if probe_steps:
+            for (task, base), lr_configs in groups.items():
+                choice = probe_choice(spec, task, lr_configs, results_root)
+                print(f"  {task} {base}: " + (f"continue {choice}" if choice else f"waiting for the probes of seeds {spec['seeds']}"))
         return
 
     # Progress record (committed with the results so the sweep that produced them is known)
@@ -188,7 +253,8 @@ def main():
                 previous = {(e["seed"], e["config"], e["task"]): e for e in json.load(f).get("runs", [])}
         except Exception:
             previous = {}
-    current = {(r.seed, r.config, r.task): asdict(r) | {"status": "skipped" if r.done else "pending"} for r in plan}
+    initial = lambda i, r: "skipped" if r.done else ("probed" if probe_steps and i not in to_probe else "pending")
+    current = {(r.seed, r.config, r.task): asdict(r) | {"status": initial(i, r)} for i, r in enumerate(plan)}
     record = {
         "meta": build_run_meta(None, sweep=args.sweep, train_args=train_args, argv=sys.argv[1:]),
         "runs": list({**previous, **current}.values()),
@@ -201,23 +267,42 @@ def main():
 
     env = dict(os.environ, PYTHONPATH=REPO_ROOT)
     failures = []
-    for i, r in enumerate(plan):
-        if r.done:
-            continue
-        cmd = build_command(r, args.python, train_args)
-        print(f"\n=== [{i + 1}/{len(plan)}] seed={r.seed} {r.config} {r.task} ===\n$ {shlex.join(cmd)}", flush=True)
-        t0 = time.time()
-        code = subprocess.run(cmd, cwd=REPO_ROOT, env=env).returncode
-        # Also check the outputs: a run only counts as ok once it is trained and (unless --no_eval) evaluated
-        ok = code == 0 and run_done(spec, r.task, r.config, r.seed, os.path.join(REPO_ROOT, CHECKPOINT_ROOT),
-                                    os.path.join(REPO_ROOT, RESULTS_ROOT), needs_eval)
-        current[(r.seed, r.config, r.task)].update(status="ok" if ok else "failed", returncode=code, seconds=round(time.time() - t0, 1))
-        save_record()
-        if not ok:
-            failures.append(r)
-            print(f"  Run failed (exit code {code}).")
-            if args.stop_on_error:
-                break
+
+    def execute(indices, run_args, is_ok, ok_status="ok"):
+        """Runs plan[i] for i in indices; is_ok(run) checks the outputs. False if stopped at an error."""
+        for i in indices:
+            r = plan[i]
+            cmd = build_command(r, args.python, run_args)
+            print(f"\n=== [{i + 1}/{len(plan)}] seed={r.seed} {r.config} {r.task} ===\n$ {shlex.join(cmd)}", flush=True)
+            t0 = time.time()
+            code = subprocess.run(cmd, cwd=REPO_ROOT, env=env).returncode
+            ok = code == 0 and is_ok(r)
+            current[(r.seed, r.config, r.task)].update(status=ok_status if ok else "failed", returncode=code, seconds=round(time.time() - t0, 1))
+            save_record()
+            if not ok:
+                failures.append(r)
+                print(f"  Run failed (exit code {code}).")
+                if args.stop_on_error:
+                    return False
+        return True
+
+    # Also check the outputs: a run only counts as ok once it is trained and (unless --no_eval) evaluated
+    finished = lambda r: run_done(spec, r.task, r.config, r.seed, checkpoint_root, results_root, needs_eval)
+    if not probe_steps:
+        execute([i for i, r in enumerate(plan) if not r.done], train_args, finished)
+    else:
+        # Phase 1: every LR to probe_steps; phase 2: the LR chosen on all seeds' probes to the end
+        probed = lambda r: probe_reached(r.task, r.config, r.seed, probe_steps, results_root)
+        if execute(sorted(to_probe), probe_args, probed, ok_status="probed"):
+            choices = {key: probe_choice(spec, key[0], lr_configs, results_root) for key, lr_configs in groups.items()}
+            record["probe_choices"] = [{"task": t, "config": b, "step": probe_steps, "chosen": c} for (t, b), c in choices.items()]
+            save_record()
+            waiting = [f"{t}/{b}" for (t, b), c in choices.items() if c is None]
+            if waiting:
+                print(f"\nNot all of seeds {spec['seeds']} are probed yet for {', '.join(waiting)}: "
+                      f"run the sweep again once they are, to continue the chosen LRs.")
+            execute([i for i, r in enumerate(plan) if not r.done and choices[(r.task, split_lr_configkey(r.config)[0])] == r.config],
+                    train_args, finished)
 
     if not args.no_plots and "--no_viz" not in passthrough:
         for seed in sorted({r.seed for r in plan}):

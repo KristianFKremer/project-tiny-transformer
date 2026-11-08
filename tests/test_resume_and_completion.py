@@ -127,6 +127,33 @@ def test_fit_resume_is_exact(tmp_path):
     assert steps == [e["step"] for e in runs.load_training_log(str(tmp_path / "a.json"))[1]]
 
 
+def test_fit_pause_then_continue_is_exact(tmp_path):
+    # An LR probe pauses at step 6 (between checkpoint steps) under the 12-step schedule; continuing it
+    # must give the uninterrupted run's model and log
+    kw = dict(steps=12, batch_size=4, lr=1e-2, device="cpu", checkpoint_interval=4, log_interval=1)
+    set_seed(0)
+    ref = _model()
+    ref.fit(_data_fn(), checkpoint_path=str(tmp_path / "a") + os.sep, log_file=str(tmp_path / "a.json"), **kw)
+
+    ck, log = str(tmp_path / "b") + os.sep, str(tmp_path / "b.json")
+    set_seed(0)
+    m = _model()
+    assert m.fit(_data_fn(), checkpoint_path=ck, log_file=log, pause_at=6, **kw) == 6
+    assert os.path.exists(ck + "model-step-6.pt") and os.listdir(ck).count("train_state-step-6.pt") == 1
+    assert [e["step"] for e in runs.load_training_log(log)[1]] == list(range(1, 7))   # no final entry
+    set_seed(0)
+    m = _model()
+    m.load_state_dict(torch.load(ck + "model-step-6.pt"))
+    m.fit(_data_fn(), checkpoint_path=ck, log_file=log, start_step=6, **kw)
+
+    for (k, va), vb in zip(ref.state_dict().items(), m.state_dict().values()):
+        assert torch.equal(va, vb), k
+    assert runs.load_training_log(log)[1] == runs.load_training_log(str(tmp_path / "a.json"))[1]
+    for bad in (dict(pause_at=6), dict(pause_at=12, checkpoint_path=ck), dict(pause_at=4, checkpoint_path=ck, start_step=6)):
+        with pytest.raises(ValueError):
+            _model().fit(_data_fn(), **{**kw, **bad})
+
+
 def test_fit_resume_without_state_is_flagged(tmp_path):
     ck = str(tmp_path / "c") + os.sep
     set_seed(0)

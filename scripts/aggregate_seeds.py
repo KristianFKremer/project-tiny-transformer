@@ -13,7 +13,9 @@ Reads results/seed{N}/evaluation/suite_{task}.json (written by src/evaluation/su
 
 LR-grid sweeps (configs named {base}-lr{lr}, e.g. scaling_lr): one LR per task and config is kept,
 chosen on validation data (see select_lrs), and reported under the base config name. The choice is
-in {name}_lr_selection.csv, every LR's numbers in {name}_by_lr_table.csv.
+in {name}_lr_selection.csv, every LR's numbers in {name}_by_lr_table.csv. Probe sweeps (probe_steps
+in run_sweep.SWEEPS, e.g. scaling_lr_probe) choose on the validation at that step, as run_sweep did;
+--select_step N does the same for any LR-grid sweep (what an N-step probe would have picked).
 
 Metrics: accuracy = exact match in % (as stored in the suite JSON), logprob = mean teacher-forced
 log p(correct answer) (natural log, summed over answer tokens), token_logprob = per-token mean,
@@ -97,24 +99,41 @@ def shots_in(entry):
 
 # --- LR selection (LR-grid sweeps) ---
 
-def final_validation(task, configkey, seed, results_root=RESULTS_ROOT):
-    """(icl_accuracy, icl_logprob) of the last training-log entry (the final model), or (None, None)."""
+def validation_at(task, configkey, seed, step=None, results_root=RESULTS_ROOT):
+    """(icl_accuracy, icl_logprob) of the training-log entry at `step` (None: the last entry, i.e. the
+    final model), or (None, None) if the log or that entry is missing."""
     path = training_log_path(task, configkey, seed, root=results_root)
     if not os.path.exists(path):
         return None, None
     _, metrics = load_training_log(path)
-    if not metrics:
+    entry = metrics[-1] if metrics and step is None else next((m for m in metrics if m.get("step") == step), None)
+    if entry is None:
         return None, None
-    return metrics[-1].get("icl_accuracy"), metrics[-1].get("icl_logprob")
+    return entry.get("icl_accuracy"), entry.get("icl_logprob")
 
 
-def select_lrs(records, results_root=RESULTS_ROOT):
+def rank_lrs(task, runs_by_lr, results_root=RESULTS_ROOT, step=None):
     """
-    One LR per (task, base config) for LR-grid configs ({base}-lr{lr}): the LR with the highest mean
-    final validation ICL accuracy over seeds, ties broken by the mean validation answer log-prob. The
-    validation set is the 3-shot ICL set checked during training (200 prompts drawn from the training
-    seed's stream), so the suite's test prompts play no part in the choice. at_grid_edge marks a choice
-    at the smallest or largest LR tried (the best LR may lie outside the grid).
+    The selection rule for one (task, base config): the LR with the highest mean validation ICL accuracy
+    over seeds, ties broken by the mean validation answer log-prob, at training step `step` (None: final).
+    runs_by_lr: {lr: [(seed, configkey), ...]}. Returns (best lr, {lr: (accuracy summary, log-prob summary)}).
+    """
+    scores = {}
+    for lr, runs in runs_by_lr.items():
+        vals = [validation_at(task, c, s, step, results_root) for s, c in runs]
+        scores[lr] = (summarize([a for a, _ in vals]), summarize([lp for _, lp in vals]))
+    rank = lambda lr: tuple(-math.inf if st["mean"] is None else st["mean"] for st in scores[lr])
+    return max(scores, key=rank), scores
+
+
+def select_lrs(records, results_root=RESULTS_ROOT, step=None, candidates=()):
+    """
+    One LR per (task, base config) for LR-grid configs ({base}-lr{lr}), chosen by rank_lrs on the
+    validation at `step` (None: the final model). The validation set is the 3-shot ICL set checked
+    during training (200 prompts drawn from the training seed's stream), so the suite's test prompts
+    play no part in the choice. at_grid_edge marks a choice at the smallest or largest LR tried (the
+    best LR may lie outside the grid). candidates: further (task, config, seed) runs to rank although
+    they have no suite results (LR probes that were paused and not continued, see run_sweep.py).
     Returns (selection rows, records with each chosen LR renamed to its base config). Records of
     configs without an LR suffix are passed through unchanged.
     """
@@ -124,24 +143,26 @@ def select_lrs(records, results_root=RESULTS_ROOT):
         if lr is None:
             chosen_records[(task, c, s)] = entry
         else:
-            groups.setdefault((task, base), {}).setdefault(lr, []).append((s, c))
+            groups.setdefault((task, base), {}).setdefault(lr, set()).add((s, c))
+    for task, c, s in candidates:
+        base, lr = split_lr_configkey(c)
+        if lr is not None and os.path.exists(training_log_path(task, c, s, root=results_root)):
+            groups.setdefault((task, base), {}).setdefault(lr, set()).add((s, c))
 
     rows = []
     for (task, base), by_lr in sorted(groups.items(), key=lambda kv: (kv[0][0], config_info(kv[0][1])["params"] or 0, kv[0][1])):
-        scores = {}
-        for lr, runs in by_lr.items():
-            vals = [final_validation(task, c, s, results_root) for s, c in runs]
-            scores[lr] = (summarize([a for a, _ in vals]), summarize([lp for _, lp in vals]))
-        rank = lambda lr: tuple(-math.inf if st["mean"] is None else st["mean"] for st in scores[lr])
-        best = max(scores, key=rank)
+        by_lr = {lr: sorted(runs) for lr, runs in by_lr.items()}
+        best, scores = rank_lrs(task, by_lr, results_root, step)
         edge = len(scores) > 1 and best in (min(scores), max(scores))
         for lr in sorted(scores):
             acc, lp = scores[lr]
             rows.append({"task": task, "config": base, "lr": lr, "selected": lr == best, "at_grid_edge": edge,
+                         "val_step": "final" if step is None else step,
                          "val_icl_accuracy_mean": acc["mean"], "val_icl_accuracy_std": acc["std"],
                          "val_icl_logprob_mean": lp["mean"], "n_seeds": acc["n"]})
         for s, c in by_lr[best]:
-            chosen_records[(task, base, s)] = records[(task, c, s)]
+            if (task, c, s) in records:
+                chosen_records[(task, base, s)] = records[(task, c, s)]
     return rows, chosen_records
 
 
@@ -328,6 +349,7 @@ def main(argv=None):
     parser.add_argument("--out_dir", type=str, default=None, help="Table output dir (default: {results_root}/aggregate).")
     parser.add_argument("--plot_dir", type=str, default=None, help="Plot output dir (default: {results_root}/plots/aggregate).")
     parser.add_argument("--name", type=str, default=None, help="Output file prefix (default: the sweep name, else 'custom').")
+    parser.add_argument("--select_step", type=int, default=None, help="LR-grid sweeps: choose the LR on the validation at this training step (default: the sweep's probe_steps, else the final model).")
     parser.add_argument("--no_plots", action="store_true", help="Only write the tables.")
     args = parser.parse_args(argv)
 
@@ -348,8 +370,11 @@ def main(argv=None):
     if not all_records:
         print(f"No suite results found for seeds {seeds} / tasks {tasks} under {args.results_root}/seed*/evaluation/.")
         return 1
-    # LR-grid configs: keep one LR per config (chosen on validation), named after the base config
-    lr_rows, records = select_lrs(all_records, args.results_root)
+    # LR-grid configs: keep one LR per config (chosen on validation), named after the base config.
+    # In a probe sweep the LRs that were not continued have no suite results but are ranked as well.
+    select_step = args.select_step if args.select_step is not None else spec.get("probe_steps")
+    candidates = [(t, c, s) for t in tasks for c in configs for s in seeds] if configs and spec.get("probe_steps") else []
+    lr_rows, records = select_lrs(all_records, args.results_root, step=select_step, candidates=candidates)
     result = aggregate(records, threshold=args.threshold, axes=args.axes)
     if lr_rows:
         chosen = {(r["task"], r["config"]): r["lr"] for r in lr_rows if r["selected"]}
@@ -379,7 +404,7 @@ def main(argv=None):
                                    if (o["task"], o["config"]) == (r["task"], r["config"]) and not o["selected"]
                                    and o["val_icl_accuracy_mean"] is not None)
                 acc = "n/a" if r["val_icl_accuracy_mean"] is None else f"{r['val_icl_accuracy_mean']:.2f}"
-                print(f"  lr {r['task']:10s} {r['config']:8s}: {r['lr']:g} (val ICL acc {acc}; {others or 'no other LR'})"
+                print(f"  lr {r['task']:10s} {r['config']:8s}: {r['lr']:g} (val ICL acc {acc} at step {r['val_step']}; {others or 'no other LR'})"
                       + ("  [at grid edge]" if r["at_grid_edge"] else ""))
 
     for t in result["thresholds"]:

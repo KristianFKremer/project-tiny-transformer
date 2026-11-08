@@ -50,6 +50,7 @@ def main():
     parser.add_argument("--steps", type=int, default=None, help="Override default training steps.")
     parser.add_argument("--train_until_convergence", action="store_true", help="Train infinitely until early stopping patience or 100%% ICL accuracy is reached.")
     parser.add_argument("--icl_halt", action="store_true", help="Stop training once the 3-shot ICL validation set reaches 100%% (default: train the full step budget; implied by --train_until_convergence).")
+    parser.add_argument("--pause_at_step", type=int, default=None, help="Stop at this step under the full run's LR schedule, with an exact-resume checkpoint and without evaluation; running again without the flag continues the run (LR probes, see scripts/run_sweep.py).")
     # Generalization-V2 Flags
     parser.add_argument("--digit_level", action="store_true", help="Use digit-level formatting for addition.")
     parser.add_argument("--rule_diversity", action="store_true", help="Enable rule diversity for mapping.")
@@ -71,6 +72,11 @@ def main():
     parser.add_argument("--dynamics_samples", type=int, default=50, help="Prompts per k-shot set for the dynamics ICL evaluation.")
     parser.add_argument("--no_dynamics_checkpoints", action="store_true", help="Log dynamics without saving a checkpoint at every dynamics step.")
     args = parser.parse_args()
+    if args.pause_at_step is not None:
+        # A paused run must be a prefix of the full run: nothing may end it early or need its end
+        clash = [f for f in ("icl_halt", "icl_early_stopping", "loss_early_stopping", "train_until_convergence", "log_dynamics") if getattr(args, f)]
+        if clash:
+            parser.error(f"--pause_at_step cannot be combined with {', '.join('--' + f for f in clash)}.")
 
     device = 'cuda' if torch.cuda.is_available() else 'cpu'
     seeds = args.seeds if args.seeds else [args.seed]
@@ -89,6 +95,8 @@ def main():
             steps = None
         else:
             steps = args.steps if args.steps else model_cfg['train_steps']
+        # A pause at or beyond the step budget is just the full run
+        pause_at = args.pause_at_step if args.pause_at_step is not None and args.pause_at_step < steps else None
         batch_size = model_cfg['batch_size']
         lr = args.lr if args.lr is not None else model_cfg['learning_rate']
         # Controlled-sweep configs set 'lr_finder': False so every run in a sweep shares one LR
@@ -223,6 +231,9 @@ def main():
                 latest_step = int(re.search(r"model-step-(\d+)", latest_ckpt).group(1))
                 print(f"Resuming from {latest_ckpt}")
                 model.load_state_dict(torch.load(latest_ckpt, map_location=device))
+            if pause_at is not None and latest_step >= pause_at:
+                print(f"Already trained to step {latest_step} (--pause_at_step {pause_at}): nothing to do.")
+                continue
 
             # Dynamics logs must cover the whole run. If the log is missing, or was interrupted before
             # reaching the checkpoint we would resume from (e.g. a killed retrain of a finished run), training
@@ -311,8 +322,13 @@ def main():
                 label_smoothing=0.0 if task == "mapping" else 0.1,
                 log_meta={**run_meta, "lr": run_lr, "lr_source": lr_source, "steps": steps, "batch_size": batch_size, "start_step": latest_step},
                 icl_halt=use_icl_halt,
+                pause_at=pause_at,
                 **dynamics_kwargs
             )
+            if pause_at is not None:
+                # fit saved the exact-resume checkpoint; no model_latest.pt, so the run is not complete
+                print(f"Paused at step {actual_steps}: run again without --pause_at_step to continue to step {steps}.")
+                continue
 
             torch.save(model.state_dict(), checkpoint_path + f"model-step-{actual_steps}.pt")
             torch.save(model.state_dict(), checkpoint_path + f"model_latest.pt")

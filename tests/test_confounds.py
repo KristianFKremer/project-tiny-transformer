@@ -78,6 +78,12 @@ def test_lr_grid_configs():
     sweep = run_sweep.SWEEPS["scaling_lr"]
     assert len(sweep["configs"]) == len(run_sweep.SCALING_CONFIGS) * len(mc.SCALING_LR_GRID)
     assert "--no_lr_finder" not in sweep["train_args"]   # the configs themselves skip the LR finder
+    probe = run_sweep.SWEEPS["scaling_lr_probe"]
+    assert set(sweep["configs"]) < set(probe["configs"])   # full scaling_lr runs count as probed
+    assert all(config(c)["lr_finder"] is False for c in probe["configs"])
+    # fit checks the validation set every 500 steps from step 2000 on: the probe must stop on such a step
+    assert probe["probe_steps"] >= 2000 and probe["probe_steps"] % 500 == 0
+    assert all(probe["probe_steps"] < config(c)["train_steps"] for c in probe["configs"])
 
 
 def test_width_depth_sweeps_registered_with_fixed_lr():
@@ -329,6 +335,97 @@ def test_aggregate_selects_lr_on_validation(tmp_path):
     assert len(result["lr_selection"]) == 5
     with open(os.path.join(out, "lrtest_by_lr_table.csv")) as f:
         assert {r["config"] for r in csv.DictReader(f)} == set(test_acc)
+
+
+def _write_fake_log(root, seed, task, configkey, entries):
+    from src.runs import training_log_path
+    path = training_log_path(task, configkey, seed, root=root)
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, "w") as f:
+        json.dump({"meta": {}, "metrics": [{"step": st, "icl_accuracy": a, "icl_logprob": lp} for st, a, lp in entries]}, f)
+
+
+def test_aggregate_selects_lr_at_probe_step(tmp_path):
+    # 3e-3 is best on the final validation, 1e-3 at step 3000; 1e-2 was only probed (no suite results)
+    root = str(tmp_path / "results")
+    lrk = mc.lr_configkey
+    logs = {lrk("tt-2k", 1e-3): [(3000, 0.5, -1.0), (10000, 0.6, -0.9)],
+            lrk("tt-2k", 3e-3): [(3000, 0.3, -2.0), (10000, 0.9, -0.5)],
+            lrk("tt-2k", 1e-2): [(3000, 0.4, -1.5)]}
+    for seed in (0, 1):
+        _write_fake_suite(root, seed, "decoding", {lrk("tt-2k", 1e-3): 40, lrk("tt-2k", 3e-3): 90})
+        for key, entries in logs.items():
+            _write_fake_log(root, seed, "decoding", key, entries)
+    common = ["--configs", *logs, "--tasks", "decoding", "--seeds", "0", "1", "--results_root", root, "--no_plots"]
+
+    def selection(name):
+        with open(os.path.join(root, "aggregate", f"{name}_lr_selection.csv")) as f:
+            return {float(r["lr"]): r for r in csv.DictReader(f)}
+
+    assert aggregate_seeds.main(common + ["--name", "final"]) == 0
+    final = selection("final")
+    assert set(final) == {1e-3, 3e-3} and final[3e-3]["selected"] == "True" and final[3e-3]["val_step"] == "final"
+    # The probe sweep ranks on step 3000 and includes the probed-only LR
+    assert aggregate_seeds.main(["--sweep", "scaling_lr_probe", "--name", "probe"] + common) == 0
+    probe = selection("probe")
+    assert set(probe) == {1e-3, 3e-3, 1e-2} and probe[1e-3]["selected"] == "True" and probe[1e-3]["at_grid_edge"] == "True"   # smallest LR tried
+    assert float(probe[1e-2]["val_icl_accuracy_mean"]) == pytest.approx(0.4) and probe[1e-3]["val_step"] == "3000"
+    with open(os.path.join(root, "aggregate", "probe_table.json")) as f:
+        rows = [r for r in json.load(f)["table"] if r["k_shot"] == 5]
+    assert [(r["config"], r["lr"], r["accuracy_mean"]) for r in rows] == [("tt-2k", 1e-3, 40)]
+
+
+def test_probe_sweep_continues_the_lr_chosen_on_all_seeds(tmp_path, monkeypatch):
+    import types
+    from src import runs
+    lrk = mc.lr_configkey
+    # Validation accuracy at the probe step per (config, seed). tt-2k: seed 0 alone would pick 3e-3, both
+    # seeds together pick 1e-3. tt-5k: 1e-3 on both seeds.
+    val = {(lrk("tt-2k", 1e-3), 0): 0.3, (lrk("tt-2k", 3e-3), 0): 0.6, (lrk("tt-2k", 1e-3), 1): 0.9, (lrk("tt-2k", 3e-3), 1): 0.0,
+           (lrk("tt-5k", 1e-3), 0): 0.8, (lrk("tt-5k", 3e-3), 0): 0.2, (lrk("tt-5k", 1e-3), 1): 0.7, (lrk("tt-5k", 3e-3), 1): 0.1}
+    configs = sorted({c for c, _ in val})
+    monkeypatch.setitem(run_sweep.SWEEPS, "probe_test", {"description": "test", "configs": configs, "tasks": ["decoding"],
+                                                         "seeds": [0, 1], "train_args": [], "probe_steps": 3000})
+    monkeypatch.setattr(run_sweep, "REPO_ROOT", str(tmp_path))
+    res, ck = str(tmp_path / "results"), str(tmp_path / "checkpoints")
+    calls = []
+
+    def fake_experiment(cmd, cwd=None, env=None):
+        if cmd[1] == "experiment.py":   # a paused run logs up to the probe step; a full run is trained and evaluated
+            c, s = cmd[cmd.index("--configs") + 1], int(cmd[cmd.index("--seed") + 1])
+            pause = cmd[cmd.index("--pause_at_step") + 1] if "--pause_at_step" in cmd else "full"
+            calls.append((c, s, pause))
+            entries = [(3000, val[(c, s)], -1.0)] + ([(10000, 1.0, -0.1)] if pause == "full" else [])
+            _write_fake_log(res, s, "decoding", c, entries)
+            if pause == "full":
+                os.makedirs(runs.checkpoint_dir("decoding", c, s, ck), exist_ok=True)
+                open(os.path.join(runs.checkpoint_dir("decoding", c, s, ck), runs.FINAL_CHECKPOINT), "w").close()
+                suite = runs.suite_path("decoding", s, res)
+                data = json.load(open(suite)) if os.path.exists(suite) else {}
+                os.makedirs(os.path.dirname(suite), exist_ok=True)
+                json.dump({**data, c: {"5_shot_accuracy": 50.0}}, open(suite, "w"))
+        return types.SimpleNamespace(returncode=0)
+
+    monkeypatch.setattr(run_sweep.subprocess, "run", fake_experiment)
+
+    def sweep(*extra):
+        calls.clear()
+        monkeypatch.setattr(sys, "argv", ["run_sweep.py", "--sweep", "probe_test", "--no_plots", *extra])
+        run_sweep.main()
+        return sorted(calls)
+
+    # Seed 0 alone is probed, but the choice waits for seed 1's probes
+    assert sweep("--seeds", "0") == sorted((c, 0, "3000") for c in configs)
+    # Seed 1: its probes, then its chosen LRs to the end
+    assert sweep("--seeds", "1") == sorted([(c, 1, "3000") for c in configs] + [(lrk("tt-2k", 1e-3), 1, "full"), (lrk("tt-5k", 1e-3), 1, "full")])
+    # All seeds: only seed 0's chosen LRs are left; then nothing
+    assert sweep() == [(lrk("tt-2k", 1e-3), 0, "full"), (lrk("tt-5k", 1e-3), 0, "full")]
+    with open(os.path.join(res, "sweeps", "probe_test.json")) as f:
+        record = json.load(f)
+    assert {(p["config"], p["chosen"]) for p in record["probe_choices"]} == {("tt-2k", lrk("tt-2k", 1e-3)), ("tt-5k", lrk("tt-5k", 1e-3))}
+    status = {(r["config"], r["seed"]): r["status"] for r in record["runs"]}
+    assert status[(lrk("tt-2k", 3e-3), 0)] == "probed" and status[(lrk("tt-2k", 1e-3), 0)] == "ok"
+    assert sweep() == []
 
 
 def test_aggregate_seeds_no_results(tmp_path):

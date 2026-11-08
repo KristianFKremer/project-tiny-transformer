@@ -445,7 +445,7 @@ class TinyTransformer(nn.Module):
             icl_eval_fn=None, eval_interval=500, log_interval=250, 
             patience_limit=3000, icl_patience_limit=None, fixed_icl_val_ds=None, label_smoothing=0.1,
             log_meta=None, dynamics_fn=None, dynamics_steps=None, dynamics_interval=None,
-            dynamics_file=None, dynamics_checkpoints=True, icl_halt=False):
+            dynamics_file=None, dynamics_checkpoints=True, icl_halt=False, pause_at=None):
         """
         Core training loop with logging, early stopping, and checkpointing.
         The log file is written as {"meta": log_meta, "metrics": [...]} (see src/runs.py).
@@ -468,7 +468,14 @@ class TinyTransformer(nn.Module):
         so an interrupted run ends identical to an uninterrupted one. Without that file (older runs)
         training resumes approximately: fresh optimizer and RNG streams, iteration start_step repeated.
         log_meta records which of the two happened ("resume_exact", "resumed_from_step").
+
+        Pause (LR probes): with pause_at, training stops at step pause_at, under the LR schedule of the
+        full `steps`, with an exact-resume checkpoint there and no final evaluation entry. Resuming from
+        it with start_step=pause_at continues the same run, as if it had never stopped.
         """
+        if pause_at is not None and (checkpoint_path is None or pause_at <= start_step or (steps is not None and pause_at >= steps)):
+            raise ValueError(f"pause_at={pause_at} needs a checkpoint_path and start_step < pause_at < steps "
+                             f"(start_step={start_step}, steps={steps}).")
         self.to(device)
         if log_file:
             os.makedirs(os.path.dirname(log_file), exist_ok=True)
@@ -740,9 +747,12 @@ class TinyTransformer(nn.Module):
                 metrics.append(metric_entry)
                 write_log()
 
-            if checkpoint_path and step % checkpoint_interval == 0 and step > 0:
+            if checkpoint_path and step > 0 and (step % checkpoint_interval == 0 or step == pause_at):
                 torch.save(self.state_dict(), checkpoint_path + f"model-step-{step}.pt")
                 save_train_state(step)
+
+            if step == pause_at:
+                break
 
             if step % 50 == 0:    
                 progress.set_postfix({
@@ -752,10 +762,11 @@ class TinyTransformer(nn.Module):
                     "lr": f"{scheduler.get_last_lr()[0]:.2e}"
                 })
 
-        final_step = early_stop_step if early_stop else (step if steps is None else steps)
-        
-        # Final evaluation and logging if not early stopped
-        if not early_stop:
+        paused = pause_at is not None and not early_stop and step == pause_at
+        final_step = early_stop_step if early_stop else (pause_at if paused else (step if steps is None else steps))
+
+        # Final evaluation and logging if not early stopped (a paused run is not finished)
+        if not early_stop and not paused:
             self.eval()
             with torch.no_grad():
                 # Final Test Metrics
@@ -801,9 +812,11 @@ class TinyTransformer(nn.Module):
                 metrics.append(metric_entry)
         if early_stop:
             print(f"\nEarly stopping triggered at step {final_step}.")
+        if paused:
+            print(f"\nPaused at step {final_step} (exact-resume checkpoint saved).")
         if log_file:
             write_log()
-        if dynamics_fn is not None:
+        if dynamics_fn is not None and not paused:
             # Closing record on the final model (after step + 1 updates when stopped early)
             log_dynamics(step + 1 if early_stop else final_step)
             write_dynamics(complete=True)
