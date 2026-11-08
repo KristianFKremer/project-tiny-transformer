@@ -8,7 +8,7 @@ import re
 import sys
 
 sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), '..')))
-from src.configs.model_configs import count_params
+from src.configs.model_configs import count_params, split_lr_configkey
 
 # Use utility from project if possible, otherwise redefine
 def parse_params(scale):
@@ -47,8 +47,9 @@ def plot_global_scaling(results_dir="results/evaluation", output_dir="results/pl
         # Exclude experimental / non-standard configs
         EXCLUDED_CONFIGS = {'tt-50k-balanced'}
         sorted_scales = sorted([s for s in data.keys() if s not in EXCLUDED_CONFIGS], key=parse_params)
-        sorted_scales = [s for s in sorted_scales if parse_params(s) > 0]
-        
+        # LR-grid variants (tt-14k-lr1e-3) are compared across seeds by scripts/aggregate_seeds.py
+        sorted_scales = [s for s in sorted_scales if parse_params(s) > 0 and split_lr_configkey(s)[1] is None]
+
         if not sorted_scales: continue
         
         param_counts = [parse_params(s) for s in sorted_scales]

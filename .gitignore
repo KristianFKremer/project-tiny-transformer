@@ -10,3 +10,5 @@ count_params.py
 balanced_configs_output.txt
 scripts/find_*.py
 guidelines.md
+# Per-config induction-head images of the LR-grid runs (tt-14k-lr1e-3); the runs are compared in results/aggregate/
+results/seed*/plots/induction_heads/*/*-lr*.png

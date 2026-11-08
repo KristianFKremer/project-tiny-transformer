@@ -113,6 +113,25 @@ def test_parse_params_handles_controlled_names():
     assert parse_params("not-a-config") == 0
 
 
+def test_per_seed_plots_skip_lr_grid_variants(tmp_path, monkeypatch):
+    # LR-grid runs share a seed's suite JSON with their base configs; only aggregate_seeds.py plots them
+    import matplotlib.pyplot as plt
+    import plot_global_scaling
+    from src.plots import visualize
+    row = {"exact_match_accuracy": 50.0, "avg_edit_distance": 1.0, "ood_accuracy": 10.0}
+    (tmp_path / "suite_decoding.json").write_text(json.dumps({k: row for k in ("tt-26k", "tt-14k-lr1e-3", "tt-14k")}))
+    labels, xs = [], []
+    monkeypatch.setattr(plt, "text", lambda x, y, s, **kw: labels.append(s))
+    monkeypatch.setattr(plt, "semilogx", lambda x, y, **kw: xs.append(list(x)))
+    suite_glob, plots_dir = str(tmp_path / "suite_*.json"), str(tmp_path / "plots")
+    visualize.plot_model_scaling_metrics(suite_glob, plots_dir)
+    visualize.plot_ood_accuracy(suite_glob, plots_dir)
+    plot_global_scaling.plot_global_scaling(str(tmp_path), plots_dir)
+    assert xs == [[14000, 26000]] * 4  # scaling accuracy, scaling distance, OOD, global
+    assert "tt-14k-lr1e-3" not in labels and {"tt-14k", "tt-26k"} <= set(labels)
+    assert visualize.get_sorted_models({"tt-26k": {}, "tt-3M-lr3e-4": {}, "tt-w8-d3": {}}) == ["tt-w8-d3", "tt-26k"]
+
+
 # --- Log-probability metrics ---
 
 def test_evaluate_model_logprob_matches_direct_computation():

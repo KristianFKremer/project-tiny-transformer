@@ -13,7 +13,7 @@ import sys
 # Allow running as a plain script (python src/plots/visualize.py) without PYTHONPATH
 sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..')))
 from src.runs import DEFAULT_SEED, resolve_results_dir, load_training_log
-from src.configs.model_configs import count_params
+from src.configs.model_configs import count_params, split_lr_configkey
 
 # Ordering for consistent visualization
 SCALE_ORDER = ['tt-2k', 'tt-5k', 'tt-9k', 'tt-14k', 'tt-26k', 'tt-92k', 'tt-141k', 'tt-808k', 'tt-3M']
@@ -33,7 +33,9 @@ def parse_params(scale):
     return val
 
 def get_sorted_models(model_dict):
-    return sorted(list(model_dict.keys()), key=parse_params)
+    # LR-grid variants (tt-14k-lr1e-3) have their base config's size and would crowd the per-seed plots;
+    # scripts/aggregate_seeds.py compares them across seeds instead
+    return sorted([k for k in model_dict if split_lr_configkey(k)[1] is None], key=parse_params)
 
 def plot_training_progress(log_dir="results/logs", output_dir="results/plots"):
     """Plots Training Loss, Accuracy, and Learning Rate."""
@@ -188,7 +190,7 @@ def plot_model_scaling_metrics(results_path="results/evaluation/suite_*.json", o
         # Determine the task from the data (top level keys are models)
         # Exclude experimental / non-standard configs from scaling plots
         EXCLUDED_CONFIGS = {'tt-50k-balanced'}
-        sorted_scales = sorted([s for s in data.keys() if s not in EXCLUDED_CONFIGS], key=parse_params)
+        sorted_scales = [s for s in get_sorted_models(data) if s not in EXCLUDED_CONFIGS]
         # Log-scale plots cannot represent zero/unknown parameter counts.
         sorted_scales = [s for s in sorted_scales if parse_params(s) > 0]
         if not sorted_scales: continue
@@ -433,8 +435,7 @@ def plot_ood_accuracy(results_path="results/evaluation/suite_*.json", output_dir
         with open(res_file, 'r') as f:
             data = json.load(f)
 
-        sorted_scales = sorted(data.keys(), key=parse_params)
-        sorted_scales = [s for s in sorted_scales if parse_params(s) > 0 and 'ood_accuracy' in data[s]]
+        sorted_scales = [s for s in get_sorted_models(data) if parse_params(s) > 0 and 'ood_accuracy' in data[s]]
         if not sorted_scales:
             continue
 
