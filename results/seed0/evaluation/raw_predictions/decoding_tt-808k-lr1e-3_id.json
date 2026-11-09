@@ -1,0 +1,195 @@
+{
+  "meta": {
+    "seed": 0,
+    "config": "tt-808k-lr1e-3",
+    "task": "decoding",
+    "git_commit": "c016b6842332457792c5c2acada1442279cf09c8",
+    "git_dirty": false,
+    "torch_version": "2.9.1+cu130",
+    "timestamp": "2026-11-08T15:54:12+00:00",
+    "flags": {
+      "configs": [
+        "tt-808k-lr1e-3"
+      ],
+      "tasks": [
+        "decoding"
+      ],
+      "infinite": false,
+      "no_rope": false,
+      "no_eval": false,
+      "no_viz": true,
+      "icl_early_stopping": false,
+      "loss_early_stopping": false,
+      "steps": null,
+      "train_until_convergence": false,
+      "icl_halt": false,
+      "digit_level": false,
+      "rule_diversity": false,
+      "exclude_family_idx": null,
+      "mapping_ood_type": "extrapolation",
+      "decoding_reversal": false,
+      "hard_icl": false,
+      "seed": 0,
+      "seeds": null,
+      "eval_seed": 0,
+      "no_lr_finder": false,
+      "lr": null,
+      "log_dynamics": false,
+      "dynamics_interval": null,
+      "dynamics_points": 40,
+      "dynamics_samples": 50,
+      "no_dynamics_checkpoints": false
+    },
+    "checkpoint": "checkpoints/decoding/tt-808k-lr1e-3/seed0/model_latest.pt",
+    "step": null,
+    "eval_seed": 0,
+    "digit_level": false,
+    "rule_diversity": false,
+    "mapping_ood_type": "extrapolation",
+    "decoding_reversal": false,
+    "hard_icl": false,
+    "exclude_family_idx": null
+  },
+  "predictions": [
+    {
+      "prompt": "W -> J\nH -> T\nM -> W\nB -> B\nC -> D\nH -> ",
+      "expected_answer": "T",
+      "generated_text": "T\n",
+      "extracted_answer": "T",
+      "is_correct": true
+    },
+    {
+      "prompt": "L -> U\nJ -> M\nG -> E\nD -> G\nC -> L\nL -> ",
+      "expected_answer": "U",
+      "generated_text": "U\n",
+      "extracted_answer": "U",
+      "is_correct": true
+    },
+    {
+      "prompt": "X -> U\nE -> T\nB -> E\nH -> X\nQ -> Y\nX -> ",
+      "expected_answer": "U",
+      "generated_text": "U\n",
+      "extracted_answer": "U",
+      "is_correct": true
+    },
+    {
+      "prompt": "B -> B\nP -> H\nJ -> A\nY -> J\nZ -> M\nB -> ",
+      "expected_answer": "B",
+      "generated_text": "B\n",
+      "extracted_answer": "B",
+      "is_correct": true
+    },
+    {
+      "prompt": "R -> Q\nX -> O\nF -> X\nO -> G\nG -> I\nO -> ",
+      "expected_answer": "G",
+      "generated_text": "G\n",
+      "extracted_answer": "G",
+      "is_correct": true
+    },
+    {
+      "prompt": "G -> W\nY -> Q\nZ -> E\nE -> M\nR -> L\nY -> ",
+      "expected_answer": "Q",
+      "generated_text": "Q\n",
+      "extracted_answer": "Q",
+      "is_correct": true
+    },
+    {
+      "prompt": "Y -> M\nR -> L\nN -> Z\nO -> S\nU -> O\nO -> ",
+      "expected_answer": "S",
+      "generated_text": "S\n",
+      "extracted_answer": "S",
+      "is_correct": true
+    },
+    {
+      "prompt": "U -> M\nJ -> P\nN -> X\nW -> L\nM -> F\nM -> ",
+      "expected_answer": "F",
+      "generated_text": "F\n",
+      "extracted_answer": "F",
+      "is_correct": true
+    },
+    {
+      "prompt": "R -> B\nB -> S\nK -> H\nS -> X\nZ -> I\nZ -> ",
+      "expected_answer": "I",
+      "generated_text": "I\n",
+      "extracted_answer": "I",
+      "is_correct": true
+    },
+    {
+      "prompt": "E -> Q\nA -> J\nP -> E\nT -> A\nR -> X\nR -> ",
+      "expected_answer": "X",
+      "generated_text": "X\n",
+      "extracted_answer": "X",
+      "is_correct": true
+    },
+    {
+      "prompt": "W -> Q\nD -> F\nA -> H\nX -> U\nM -> Z\nM -> ",
+      "expected_answer": "Z",
+      "generated_text": "Z\n",
+      "extracted_answer": "Z",
+      "is_correct": true
+    },
+    {
+      "prompt": "B -> O\nY -> I\nT -> U\nM -> Z\nD -> N\nD -> ",
+      "expected_answer": "N",
+      "generated_text": "N\n",
+      "extracted_answer": "N",
+      "is_correct": true
+    },
+    {
+      "prompt": "T -> M\nI -> R\nJ -> J\nG -> Z\nY -> Y\nG -> ",
+      "expected_answer": "Z",
+      "generated_text": "Z\n",
+      "extracted_answer": "Z",
+      "is_correct": true
+    },
+    {
+      "prompt": "W -> F\nK -> X\nM -> P\nP -> E\nH -> R\nP -> ",
+      "expected_answer": "E",
+      "generated_text": "E\n",
+      "extracted_answer": "E",
+      "is_correct": true
+    },
+    {
+      "prompt": "E -> R\nK -> T\nF -> L\nO -> U\nJ -> C\nK -> ",
+      "expected_answer": "T",
+      "generated_text": "T\n",
+      "extracted_answer": "T",
+      "is_correct": true
+    },
+    {
+      "prompt": "Q -> J\nO -> Z\nP -> R\nG -> A\nN -> O\nG -> ",
+      "expected_answer": "A",
+      "generated_text": "A\n",
+      "extracted_answer": "A",
+      "is_correct": true
+    },
+    {
+      "prompt": "Q -> A\nO -> D\nY -> L\nX -> Q\nL -> W\nQ -> ",
+      "expected_answer": "A",
+      "generated_text": "A\n",
+      "extracted_answer": "A",
+      "is_correct": true
+    },
+    {
+      "prompt": "H -> G\nD -> M\nV -> D\nP -> E\nQ -> S\nP -> ",
+      "expected_answer": "E",
+      "generated_text": "E\n",
+      "extracted_answer": "E",
+      "is_correct": true
+    },
+    {
+      "prompt": "G -> M\nX -> F\nI -> I\nQ -> L\nN -> E\nX -> ",
+      "expected_answer": "F",
+      "generated_text": "F\n",
+      "extracted_answer": "F",
+      "is_correct": true
+    },
+    {
+      "prompt": "N -> S\nP -> B\nZ -> D\nU -> L\nT -> H\nU -> ",
+      "expected_answer": "L",
+      "generated_text": "L\n",
+      "extracted_answer": "L",
+      "is_correct": true
+    }
+  ]
+}

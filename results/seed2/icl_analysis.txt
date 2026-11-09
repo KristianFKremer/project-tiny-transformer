@@ -13,11 +13,67 @@ Task: DECODING
   Induction:         0.0546
   Status:              NO ICL
 
+  Model: tt-2k-lr3e-4
+  ------------------------------------------------------------------
+  Flip Score:        5.00%
+  LCS Score:         0.0000
+  Induction:         0.0712
+  Status:              NO ICL
+
+  Model: tt-2k-lr1e-3
+  ------------------------------------------------------------------
+  Flip Score:       10.00%
+  LCS Score:         0.1631
+  Induction:         0.0661
+  Status:              WEAK ICL
+
+  Model: tt-2k-lr3e-3
+  ------------------------------------------------------------------
+  Flip Score:       15.00%
+  LCS Score:         0.1254
+  Induction:         0.4082
+  Status:              WEAK ICL
+
+  Model: tt-2k-lr1e-2
+  ------------------------------------------------------------------
+  Flip Score:        5.00%
+  LCS Score:         0.0000
+  Induction:         0.0582
+  Status:              NO ICL
+
   Model: tt-5k
   ------------------------------------------------------------------
   Flip Score:        5.00%
   LCS Score:         0.0000
   Induction:         0.0708
+  Status:              NO ICL
+
+  Model: tt-5k-lr3e-4
+  ------------------------------------------------------------------
+  Flip Score:        0.00%
+  LCS Score:         0.0000
+  Induction:         0.0733
+  Status:              NO ICL
+
+  Model: tt-5k-lr1e-3
+  ------------------------------------------------------------------
+  Flip Score:       55.00%
+  LCS Score:        -0.5730
+  Induction:         0.7972
+  Status:              STRONG ICL
+
+  Model: tt-5k-lr3e-3
+  ------------------------------------------------------------------
+  Flip Score:       75.00%
+  LCS Score:         2.0817
+  Induction:         0.3792
+  Status:              STRONG ICL
+
+  Model: tt-5k-lr1e-2
+  ------------------------------------------------------------------
+  Flip Score:        5.00%
+  LCS Score:         0.0000
+  Induction:         0.0559
   Status:              NO ICL
 
   Model: tt-9k
@@ -27,12 +83,61 @@ Task: DECODING
   Induction:         0.0526
   Status:              NO ICL
 
+  Model: tt-9k-lr3e-4
+  ------------------------------------------------------------------
+  Flip Score:       25.00%
+  LCS Score:         0.1091
+  Induction:         0.4085
+  Status:              MODERATE ICL
+
+  Model: tt-9k-lr1e-3
+  ------------------------------------------------------------------
+  Flip Score:       85.00%
+  LCS Score:         0.0717
+  Induction:         0.8797
+  Status:              STRONG ICL
+
+  Model: tt-9k-lr3e-3
+  ------------------------------------------------------------------
+  Flip Score:      100.00%
+  LCS Score:         0.2041
+  Induction:         0.6037
+  Status:              STRONG ICL
+
+  Model: tt-9k-lr1e-2
+  ------------------------------------------------------------------
+  Flip Score:      100.00%
+  LCS Score:         0.4443
+  Induction:         0.4505
+  Status:              STRONG ICL
+
   Model: tt-14k
   ------------------------------------------------------------------
   Flip Score:        5.00%
   LCS Score:         0.0000
   Induction:         0.0620
   Status:              NO ICL
+
+  Model: tt-14k-lr3e-4
+  ------------------------------------------------------------------
+  Flip Score:       95.00%
+  LCS Score:         0.3960
+  Induction:         0.6304
+  Status:              STRONG ICL
+
+  Model: tt-14k-lr1e-3
+  ------------------------------------------------------------------
+  Flip Score:      100.00%
+  LCS Score:         0.1933
+  Induction:         0.5620
+  Status:              STRONG ICL
+
+  Model: tt-14k-lr3e-3
+  ------------------------------------------------------------------
+  Flip Score:      100.00%
+  LCS Score:        -0.3319
+  Induction:         0.3603
+  Status:              STRONG ICL
 
   Model: tt-26k
   ------------------------------------------------------------------
@@ -41,11 +146,67 @@ Task: DECODING
   Induction:         0.0557
   Status:              NO ICL
 
+  Model: tt-26k-lr3e-4
+  ------------------------------------------------------------------
+  Flip Score:      100.00%
+  LCS Score:         0.1463
+  Induction:         0.9136
+  Status:              STRONG ICL
+
+  Model: tt-26k-lr1e-3
+  ------------------------------------------------------------------
+  Flip Score:      100.00%
+  LCS Score:         0.3609
+  Induction:         0.7469
+  Status:              STRONG ICL
+
+  Model: tt-26k-lr3e-3
+  ------------------------------------------------------------------
+  Flip Score:      100.00%
+  LCS Score:         0.0336
+  Induction:         0.5311
+  Status:              STRONG ICL
+
+  Model: tt-26k-lr1e-2
+  ------------------------------------------------------------------
+  Flip Score:      100.00%
+  LCS Score:         0.0508
+  Induction:         0.9998
+  Status:              STRONG ICL
+
   Model: tt-92k
   ------------------------------------------------------------------
   Flip Score:      100.00%
   LCS Score:         0.1012
   Induction:         0.9983
+  Status:              STRONG ICL
+
+  Model: tt-92k-lr3e-4
+  ------------------------------------------------------------------
+  Flip Score:      100.00%
+  LCS Score:         0.6515
+  Induction:         0.9422
+  Status:              STRONG ICL
+
+  Model: tt-92k-lr1e-3
+  ------------------------------------------------------------------
+  Flip Score:      100.00%
+  LCS Score:         0.0267
+  Induction:         0.8206
+  Status:              STRONG ICL
+
+  Model: tt-92k-lr3e-3
+  ------------------------------------------------------------------
+  Flip Score:      100.00%
+  LCS Score:        -0.0242
+  Induction:         0.8603
+  Status:              STRONG ICL
+
+  Model: tt-92k-lr1e-2
+  ------------------------------------------------------------------
+  Flip Score:      100.00%
+  LCS Score:         0.0816
+  Induction:         0.9416
   Status:              STRONG ICL
 
   Model: tt-141k
@@ -55,6 +216,27 @@ Task: DECODING
   Induction:         0.8565
   Status:              STRONG ICL
 
+  Model: tt-141k-lr3e-4
+  ------------------------------------------------------------------
+  Flip Score:      100.00%
+  LCS Score:        -0.0994
+  Induction:         0.9881
+  Status:              STRONG ICL
+
+  Model: tt-141k-lr1e-3
+  ------------------------------------------------------------------
+  Flip Score:      100.00%
+  LCS Score:         0.0114
+  Induction:         0.7313
+  Status:              STRONG ICL
+
+  Model: tt-141k-lr3e-3
+  ------------------------------------------------------------------
+  Flip Score:      100.00%
+  LCS Score:         0.0011
+  Induction:         0.8705
+  Status:              STRONG ICL
+
   Model: tt-808k
   ------------------------------------------------------------------
   Flip Score:      100.00%
@@ -62,11 +244,53 @@ Task: DECODING
   Induction:         0.9968
   Status:              STRONG ICL
 
+  Model: tt-808k-lr3e-4
+  ------------------------------------------------------------------
+  Flip Score:      100.00%
+  LCS Score:         0.0474
+  Induction:         0.9947
+  Status:              STRONG ICL
+
+  Model: tt-808k-lr1e-3
+  ------------------------------------------------------------------
+  Flip Score:      100.00%
+  LCS Score:         0.0800
+  Induction:         0.9934
+  Status:              STRONG ICL
+
+  Model: tt-808k-lr3e-3
+  ------------------------------------------------------------------
+  Flip Score:      100.00%
+  LCS Score:         0.2635
+  Induction:         0.9550
+  Status:              STRONG ICL
+
   Model: tt-3M
   ------------------------------------------------------------------
   Flip Score:      100.00%
   LCS Score:        -0.0055
   Induction:         0.9985
+  Status:              STRONG ICL
+
+  Model: tt-3M-lr3e-4
+  ------------------------------------------------------------------
+  Flip Score:      100.00%
+  LCS Score:        -0.0100
+  Induction:         0.9988
+  Status:              STRONG ICL
+
+  Model: tt-3M-lr1e-3
+  ------------------------------------------------------------------
+  Flip Score:      100.00%
+  LCS Score:         0.0287
+  Induction:         0.9990
+  Status:              STRONG ICL
+
+  Model: tt-3M-lr3e-3
+  ------------------------------------------------------------------
+  Flip Score:      100.00%
+  LCS Score:        -0.0032
+  Induction:         0.9928
   Status:              STRONG ICL
 
 

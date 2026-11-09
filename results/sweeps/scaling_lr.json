@@ -1,0 +1,1302 @@
+{
+  "meta": {
+    "seed": null,
+    "config": null,
+    "task": null,
+    "git_commit": "00baedfa761f96d16c21285c90d7efc4d676e58d",
+    "git_dirty": false,
+    "torch_version": "2.9.1+cu130",
+    "timestamp": "2026-11-09T10:16:47+00:00",
+    "sweep": "scaling_lr",
+    "train_args": [],
+    "argv": [
+      "--sweep",
+      "scaling_lr",
+      "--tasks",
+      "decoding",
+      "--no_plots"
+    ]
+  },
+  "runs": [
+    {
+      "seed": 1,
+      "config": "tt-2k-lr3e-4",
+      "task": "decoding",
+      "done": true,
+      "trained": true,
+      "status": "skipped"
+    },
+    {
+      "seed": 1,
+      "config": "tt-2k-lr1e-3",
+      "task": "decoding",
+      "done": true,
+      "trained": true,
+      "status": "skipped"
+    },
+    {
+      "seed": 1,
+      "config": "tt-2k-lr3e-3",
+      "task": "decoding",
+      "done": true,
+      "trained": true,
+      "status": "skipped"
+    },
+    {
+      "seed": 1,
+      "config": "tt-5k-lr3e-4",
+      "task": "decoding",
+      "done": true,
+      "trained": true,
+      "status": "skipped"
+    },
+    {
+      "seed": 1,
+      "config": "tt-5k-lr1e-3",
+      "task": "decoding",
+      "done": true,
+      "trained": true,
+      "status": "skipped"
+    },
+    {
+      "seed": 1,
+      "config": "tt-5k-lr3e-3",
+      "task": "decoding",
+      "done": true,
+      "trained": true,
+      "status": "skipped"
+    },
+    {
+      "seed": 1,
+      "config": "tt-9k-lr3e-4",
+      "task": "decoding",
+      "done": true,
+      "trained": true,
+      "status": "skipped"
+    },
+    {
+      "seed": 1,
+      "config": "tt-9k-lr1e-3",
+      "task": "decoding",
+      "done": true,
+      "trained": true,
+      "status": "skipped"
+    },
+    {
+      "seed": 1,
+      "config": "tt-9k-lr3e-3",
+      "task": "decoding",
+      "done": true,
+      "trained": true,
+      "status": "skipped"
+    },
+    {
+      "seed": 1,
+      "config": "tt-14k-lr3e-4",
+      "task": "decoding",
+      "done": true,
+      "trained": true,
+      "status": "skipped"
+    },
+    {
+      "seed": 1,
+      "config": "tt-14k-lr1e-3",
+      "task": "decoding",
+      "done": true,
+      "trained": true,
+      "status": "skipped"
+    },
+    {
+      "seed": 1,
+      "config": "tt-14k-lr3e-3",
+      "task": "decoding",
+      "done": true,
+      "trained": true,
+      "status": "skipped"
+    },
+    {
+      "seed": 1,
+      "config": "tt-26k-lr3e-4",
+      "task": "decoding",
+      "done": true,
+      "trained": true,
+      "status": "skipped"
+    },
+    {
+      "seed": 1,
+      "config": "tt-26k-lr1e-3",
+      "task": "decoding",
+      "done": true,
+      "trained": true,
+      "status": "skipped"
+    },
+    {
+      "seed": 1,
+      "config": "tt-26k-lr3e-3",
+      "task": "decoding",
+      "done": true,
+      "trained": true,
+      "status": "skipped"
+    },
+    {
+      "seed": 1,
+      "config": "tt-92k-lr3e-4",
+      "task": "decoding",
+      "done": true,
+      "trained": true,
+      "status": "skipped"
+    },
+    {
+      "seed": 1,
+      "config": "tt-92k-lr1e-3",
+      "task": "decoding",
+      "done": true,
+      "trained": true,
+      "status": "skipped"
+    },
+    {
+      "seed": 1,
+      "config": "tt-92k-lr3e-3",
+      "task": "decoding",
+      "done": true,
+      "trained": true,
+      "status": "skipped"
+    },
+    {
+      "seed": 1,
+      "config": "tt-141k-lr3e-4",
+      "task": "decoding",
+      "done": true,
+      "trained": true,
+      "status": "skipped"
+    },
+    {
+      "seed": 1,
+      "config": "tt-141k-lr1e-3",
+      "task": "decoding",
+      "done": true,
+      "trained": true,
+      "status": "skipped"
+    },
+    {
+      "seed": 1,
+      "config": "tt-141k-lr3e-3",
+      "task": "decoding",
+      "done": true,
+      "trained": true,
+      "status": "skipped"
+    },
+    {
+      "seed": 1,
+      "config": "tt-808k-lr3e-4",
+      "task": "decoding",
+      "done": true,
+      "trained": true,
+      "status": "skipped"
+    },
+    {
+      "seed": 1,
+      "config": "tt-808k-lr1e-3",
+      "task": "decoding",
+      "done": true,
+      "trained": true,
+      "status": "skipped"
+    },
+    {
+      "seed": 1,
+      "config": "tt-808k-lr3e-3",
+      "task": "decoding",
+      "done": true,
+      "trained": true,
+      "status": "skipped"
+    },
+    {
+      "seed": 1,
+      "config": "tt-3M-lr3e-4",
+      "task": "decoding",
+      "done": true,
+      "trained": true,
+      "status": "skipped"
+    },
+    {
+      "seed": 1,
+      "config": "tt-3M-lr1e-3",
+      "task": "decoding",
+      "done": true,
+      "trained": true,
+      "status": "skipped"
+    },
+    {
+      "seed": 1,
+      "config": "tt-3M-lr3e-3",
+      "task": "decoding",
+      "done": true,
+      "trained": true,
+      "status": "skipped"
+    },
+    {
+      "seed": 4,
+      "config": "tt-2k-lr3e-4",
+      "task": "decoding",
+      "done": true,
+      "trained": true,
+      "status": "skipped"
+    },
+    {
+      "seed": 4,
+      "config": "tt-2k-lr1e-3",
+      "task": "decoding",
+      "done": true,
+      "trained": true,
+      "status": "skipped"
+    },
+    {
+      "seed": 4,
+      "config": "tt-2k-lr3e-3",
+      "task": "decoding",
+      "done": true,
+      "trained": true,
+      "status": "skipped"
+    },
+    {
+      "seed": 4,
+      "config": "tt-5k-lr3e-4",
+      "task": "decoding",
+      "done": true,
+      "trained": true,
+      "status": "skipped"
+    },
+    {
+      "seed": 4,
+      "config": "tt-5k-lr1e-3",
+      "task": "decoding",
+      "done": true,
+      "trained": true,
+      "status": "skipped"
+    },
+    {
+      "seed": 4,
+      "config": "tt-5k-lr3e-3",
+      "task": "decoding",
+      "done": true,
+      "trained": true,
+      "status": "skipped"
+    },
+    {
+      "seed": 4,
+      "config": "tt-9k-lr3e-4",
+      "task": "decoding",
+      "done": true,
+      "trained": true,
+      "status": "skipped"
+    },
+    {
+      "seed": 4,
+      "config": "tt-9k-lr1e-3",
+      "task": "decoding",
+      "done": true,
+      "trained": true,
+      "status": "skipped"
+    },
+    {
+      "seed": 4,
+      "config": "tt-9k-lr3e-3",
+      "task": "decoding",
+      "done": true,
+      "trained": true,
+      "status": "skipped"
+    },
+    {
+      "seed": 4,
+      "config": "tt-14k-lr3e-4",
+      "task": "decoding",
+      "done": true,
+      "trained": true,
+      "status": "skipped"
+    },
+    {
+      "seed": 4,
+      "config": "tt-14k-lr1e-3",
+      "task": "decoding",
+      "done": true,
+      "trained": true,
+      "status": "skipped"
+    },
+    {
+      "seed": 4,
+      "config": "tt-14k-lr3e-3",
+      "task": "decoding",
+      "done": true,
+      "trained": true,
+      "status": "skipped"
+    },
+    {
+      "seed": 4,
+      "config": "tt-26k-lr3e-4",
+      "task": "decoding",
+      "done": true,
+      "trained": true,
+      "status": "skipped"
+    },
+    {
+      "seed": 4,
+      "config": "tt-26k-lr1e-3",
+      "task": "decoding",
+      "done": true,
+      "trained": true,
+      "status": "skipped"
+    },
+    {
+      "seed": 4,
+      "config": "tt-26k-lr3e-3",
+      "task": "decoding",
+      "done": true,
+      "trained": true,
+      "status": "skipped"
+    },
+    {
+      "seed": 4,
+      "config": "tt-92k-lr3e-4",
+      "task": "decoding",
+      "done": true,
+      "trained": true,
+      "status": "skipped"
+    },
+    {
+      "seed": 4,
+      "config": "tt-92k-lr1e-3",
+      "task": "decoding",
+      "done": true,
+      "trained": true,
+      "status": "skipped"
+    },
+    {
+      "seed": 4,
+      "config": "tt-92k-lr3e-3",
+      "task": "decoding",
+      "done": true,
+      "trained": true,
+      "status": "skipped"
+    },
+    {
+      "seed": 4,
+      "config": "tt-141k-lr3e-4",
+      "task": "decoding",
+      "done": true,
+      "trained": true,
+      "status": "skipped"
+    },
+    {
+      "seed": 4,
+      "config": "tt-141k-lr1e-3",
+      "task": "decoding",
+      "done": true,
+      "trained": true,
+      "status": "skipped"
+    },
+    {
+      "seed": 4,
+      "config": "tt-141k-lr3e-3",
+      "task": "decoding",
+      "done": true,
+      "trained": true,
+      "status": "skipped"
+    },
+    {
+      "seed": 4,
+      "config": "tt-808k-lr3e-4",
+      "task": "decoding",
+      "done": true,
+      "trained": true,
+      "status": "skipped"
+    },
+    {
+      "seed": 4,
+      "config": "tt-808k-lr1e-3",
+      "task": "decoding",
+      "done": true,
+      "trained": true,
+      "status": "skipped"
+    },
+    {
+      "seed": 4,
+      "config": "tt-808k-lr3e-3",
+      "task": "decoding",
+      "done": true,
+      "trained": true,
+      "status": "skipped"
+    },
+    {
+      "seed": 4,
+      "config": "tt-3M-lr3e-4",
+      "task": "decoding",
+      "done": true,
+      "trained": true,
+      "status": "skipped"
+    },
+    {
+      "seed": 4,
+      "config": "tt-3M-lr1e-3",
+      "task": "decoding",
+      "done": true,
+      "trained": true,
+      "status": "skipped"
+    },
+    {
+      "seed": 4,
+      "config": "tt-3M-lr3e-3",
+      "task": "decoding",
+      "done": true,
+      "trained": true,
+      "status": "skipped"
+    },
+    {
+      "seed": 3,
+      "config": "tt-2k-lr3e-4",
+      "task": "decoding",
+      "done": true,
+      "trained": true,
+      "status": "skipped"
+    },
+    {
+      "seed": 3,
+      "config": "tt-2k-lr1e-3",
+      "task": "decoding",
+      "done": true,
+      "trained": true,
+      "status": "skipped"
+    },
+    {
+      "seed": 3,
+      "config": "tt-2k-lr3e-3",
+      "task": "decoding",
+      "done": true,
+      "trained": true,
+      "status": "skipped"
+    },
+    {
+      "seed": 3,
+      "config": "tt-5k-lr3e-4",
+      "task": "decoding",
+      "done": true,
+      "trained": true,
+      "status": "skipped"
+    },
+    {
+      "seed": 3,
+      "config": "tt-5k-lr1e-3",
+      "task": "decoding",
+      "done": true,
+      "trained": true,
+      "status": "skipped"
+    },
+    {
+      "seed": 3,
+      "config": "tt-5k-lr3e-3",
+      "task": "decoding",
+      "done": true,
+      "trained": true,
+      "status": "skipped"
+    },
+    {
+      "seed": 3,
+      "config": "tt-9k-lr3e-4",
+      "task": "decoding",
+      "done": true,
+      "trained": true,
+      "status": "skipped"
+    },
+    {
+      "seed": 3,
+      "config": "tt-9k-lr1e-3",
+      "task": "decoding",
+      "done": true,
+      "trained": true,
+      "status": "skipped"
+    },
+    {
+      "seed": 3,
+      "config": "tt-9k-lr3e-3",
+      "task": "decoding",
+      "done": true,
+      "trained": true,
+      "status": "skipped"
+    },
+    {
+      "seed": 3,
+      "config": "tt-14k-lr3e-4",
+      "task": "decoding",
+      "done": true,
+      "trained": true,
+      "status": "skipped"
+    },
+    {
+      "seed": 3,
+      "config": "tt-14k-lr1e-3",
+      "task": "decoding",
+      "done": true,
+      "trained": true,
+      "status": "skipped"
+    },
+    {
+      "seed": 3,
+      "config": "tt-14k-lr3e-3",
+      "task": "decoding",
+      "done": true,
+      "trained": true,
+      "status": "skipped"
+    },
+    {
+      "seed": 3,
+      "config": "tt-26k-lr3e-4",
+      "task": "decoding",
+      "done": true,
+      "trained": true,
+      "status": "skipped"
+    },
+    {
+      "seed": 3,
+      "config": "tt-26k-lr1e-3",
+      "task": "decoding",
+      "done": true,
+      "trained": true,
+      "status": "skipped"
+    },
+    {
+      "seed": 3,
+      "config": "tt-26k-lr3e-3",
+      "task": "decoding",
+      "done": true,
+      "trained": true,
+      "status": "skipped"
+    },
+    {
+      "seed": 3,
+      "config": "tt-92k-lr3e-4",
+      "task": "decoding",
+      "done": true,
+      "trained": true,
+      "status": "skipped"
+    },
+    {
+      "seed": 3,
+      "config": "tt-92k-lr1e-3",
+      "task": "decoding",
+      "done": true,
+      "trained": true,
+      "status": "skipped"
+    },
+    {
+      "seed": 3,
+      "config": "tt-92k-lr3e-3",
+      "task": "decoding",
+      "done": true,
+      "trained": true,
+      "status": "skipped"
+    },
+    {
+      "seed": 3,
+      "config": "tt-141k-lr3e-4",
+      "task": "decoding",
+      "done": true,
+      "trained": true,
+      "status": "skipped"
+    },
+    {
+      "seed": 3,
+      "config": "tt-141k-lr1e-3",
+      "task": "decoding",
+      "done": true,
+      "trained": true,
+      "status": "skipped"
+    },
+    {
+      "seed": 3,
+      "config": "tt-141k-lr3e-3",
+      "task": "decoding",
+      "done": true,
+      "trained": true,
+      "status": "skipped"
+    },
+    {
+      "seed": 3,
+      "config": "tt-808k-lr3e-4",
+      "task": "decoding",
+      "done": true,
+      "trained": true,
+      "status": "skipped"
+    },
+    {
+      "seed": 3,
+      "config": "tt-808k-lr1e-3",
+      "task": "decoding",
+      "done": true,
+      "trained": true,
+      "status": "skipped"
+    },
+    {
+      "seed": 3,
+      "config": "tt-808k-lr3e-3",
+      "task": "decoding",
+      "done": true,
+      "trained": true,
+      "status": "skipped"
+    },
+    {
+      "seed": 3,
+      "config": "tt-3M-lr3e-4",
+      "task": "decoding",
+      "done": true,
+      "trained": true,
+      "status": "skipped"
+    },
+    {
+      "seed": 3,
+      "config": "tt-3M-lr1e-3",
+      "task": "decoding",
+      "done": true,
+      "trained": true,
+      "status": "skipped"
+    },
+    {
+      "seed": 3,
+      "config": "tt-3M-lr3e-3",
+      "task": "decoding",
+      "done": true,
+      "trained": true,
+      "status": "skipped"
+    },
+    {
+      "seed": 0,
+      "config": "tt-2k-lr3e-4",
+      "task": "decoding",
+      "done": true,
+      "trained": true,
+      "status": "skipped"
+    },
+    {
+      "seed": 0,
+      "config": "tt-2k-lr1e-3",
+      "task": "decoding",
+      "done": true,
+      "trained": true,
+      "status": "skipped"
+    },
+    {
+      "seed": 0,
+      "config": "tt-2k-lr3e-3",
+      "task": "decoding",
+      "done": true,
+      "trained": true,
+      "status": "skipped"
+    },
+    {
+      "seed": 0,
+      "config": "tt-2k-lr1e-2",
+      "task": "decoding",
+      "done": true,
+      "trained": true,
+      "status": "skipped"
+    },
+    {
+      "seed": 0,
+      "config": "tt-5k-lr3e-4",
+      "task": "decoding",
+      "done": true,
+      "trained": true,
+      "status": "skipped"
+    },
+    {
+      "seed": 0,
+      "config": "tt-5k-lr1e-3",
+      "task": "decoding",
+      "done": true,
+      "trained": true,
+      "status": "skipped"
+    },
+    {
+      "seed": 0,
+      "config": "tt-5k-lr3e-3",
+      "task": "decoding",
+      "done": true,
+      "trained": true,
+      "status": "skipped"
+    },
+    {
+      "seed": 0,
+      "config": "tt-5k-lr1e-2",
+      "task": "decoding",
+      "done": true,
+      "trained": true,
+      "status": "skipped"
+    },
+    {
+      "seed": 0,
+      "config": "tt-9k-lr3e-4",
+      "task": "decoding",
+      "done": true,
+      "trained": true,
+      "status": "skipped"
+    },
+    {
+      "seed": 0,
+      "config": "tt-9k-lr1e-3",
+      "task": "decoding",
+      "done": true,
+      "trained": true,
+      "status": "skipped"
+    },
+    {
+      "seed": 0,
+      "config": "tt-9k-lr3e-3",
+      "task": "decoding",
+      "done": true,
+      "trained": true,
+      "status": "skipped"
+    },
+    {
+      "seed": 0,
+      "config": "tt-9k-lr1e-2",
+      "task": "decoding",
+      "done": true,
+      "trained": true,
+      "status": "skipped"
+    },
+    {
+      "seed": 0,
+      "config": "tt-14k-lr3e-4",
+      "task": "decoding",
+      "done": true,
+      "trained": true,
+      "status": "skipped"
+    },
+    {
+      "seed": 0,
+      "config": "tt-14k-lr1e-3",
+      "task": "decoding",
+      "done": true,
+      "trained": true,
+      "status": "skipped"
+    },
+    {
+      "seed": 0,
+      "config": "tt-14k-lr3e-3",
+      "task": "decoding",
+      "done": true,
+      "trained": true,
+      "status": "skipped"
+    },
+    {
+      "seed": 0,
+      "config": "tt-26k-lr3e-4",
+      "task": "decoding",
+      "done": true,
+      "trained": true,
+      "status": "skipped"
+    },
+    {
+      "seed": 0,
+      "config": "tt-26k-lr1e-3",
+      "task": "decoding",
+      "done": true,
+      "trained": true,
+      "status": "skipped"
+    },
+    {
+      "seed": 0,
+      "config": "tt-26k-lr3e-3",
+      "task": "decoding",
+      "done": true,
+      "trained": true,
+      "status": "skipped"
+    },
+    {
+      "seed": 0,
+      "config": "tt-26k-lr1e-2",
+      "task": "decoding",
+      "done": true,
+      "trained": true,
+      "status": "skipped"
+    },
+    {
+      "seed": 0,
+      "config": "tt-92k-lr3e-4",
+      "task": "decoding",
+      "done": true,
+      "trained": true,
+      "status": "skipped"
+    },
+    {
+      "seed": 0,
+      "config": "tt-92k-lr1e-3",
+      "task": "decoding",
+      "done": true,
+      "trained": true,
+      "status": "skipped"
+    },
+    {
+      "seed": 0,
+      "config": "tt-92k-lr3e-3",
+      "task": "decoding",
+      "done": true,
+      "trained": true,
+      "status": "skipped"
+    },
+    {
+      "seed": 0,
+      "config": "tt-92k-lr1e-2",
+      "task": "decoding",
+      "done": true,
+      "trained": true,
+      "status": "skipped"
+    },
+    {
+      "seed": 0,
+      "config": "tt-141k-lr3e-4",
+      "task": "decoding",
+      "done": true,
+      "trained": true,
+      "status": "skipped"
+    },
+    {
+      "seed": 0,
+      "config": "tt-141k-lr1e-3",
+      "task": "decoding",
+      "done": true,
+      "trained": true,
+      "status": "skipped"
+    },
+    {
+      "seed": 0,
+      "config": "tt-141k-lr3e-3",
+      "task": "decoding",
+      "done": true,
+      "trained": true,
+      "status": "skipped"
+    },
+    {
+      "seed": 0,
+      "config": "tt-808k-lr3e-4",
+      "task": "decoding",
+      "done": true,
+      "trained": true,
+      "status": "skipped"
+    },
+    {
+      "seed": 0,
+      "config": "tt-808k-lr1e-3",
+      "task": "decoding",
+      "done": true,
+      "trained": true,
+      "status": "skipped"
+    },
+    {
+      "seed": 0,
+      "config": "tt-808k-lr3e-3",
+      "task": "decoding",
+      "done": true,
+      "trained": true,
+      "status": "skipped"
+    },
+    {
+      "seed": 0,
+      "config": "tt-3M-lr3e-4",
+      "task": "decoding",
+      "done": true,
+      "trained": true,
+      "status": "skipped"
+    },
+    {
+      "seed": 0,
+      "config": "tt-3M-lr1e-3",
+      "task": "decoding",
+      "done": true,
+      "trained": true,
+      "status": "skipped"
+    },
+    {
+      "seed": 0,
+      "config": "tt-3M-lr3e-3",
+      "task": "decoding",
+      "done": true,
+      "trained": true,
+      "status": "skipped"
+    },
+    {
+      "seed": 1,
+      "config": "tt-2k-lr1e-2",
+      "task": "decoding",
+      "done": true,
+      "trained": true,
+      "status": "skipped"
+    },
+    {
+      "seed": 1,
+      "config": "tt-5k-lr1e-2",
+      "task": "decoding",
+      "done": true,
+      "trained": true,
+      "status": "skipped"
+    },
+    {
+      "seed": 1,
+      "config": "tt-9k-lr1e-2",
+      "task": "decoding",
+      "done": true,
+      "trained": true,
+      "status": "skipped"
+    },
+    {
+      "seed": 1,
+      "config": "tt-26k-lr1e-2",
+      "task": "decoding",
+      "done": true,
+      "trained": true,
+      "status": "skipped"
+    },
+    {
+      "seed": 1,
+      "config": "tt-92k-lr1e-2",
+      "task": "decoding",
+      "done": true,
+      "trained": true,
+      "status": "skipped"
+    },
+    {
+      "seed": 2,
+      "config": "tt-2k-lr3e-4",
+      "task": "decoding",
+      "done": true,
+      "trained": true,
+      "status": "skipped"
+    },
+    {
+      "seed": 2,
+      "config": "tt-2k-lr1e-3",
+      "task": "decoding",
+      "done": true,
+      "trained": true,
+      "status": "skipped"
+    },
+    {
+      "seed": 2,
+      "config": "tt-2k-lr3e-3",
+      "task": "decoding",
+      "done": true,
+      "trained": true,
+      "status": "skipped"
+    },
+    {
+      "seed": 2,
+      "config": "tt-2k-lr1e-2",
+      "task": "decoding",
+      "done": true,
+      "trained": true,
+      "status": "skipped"
+    },
+    {
+      "seed": 2,
+      "config": "tt-5k-lr3e-4",
+      "task": "decoding",
+      "done": true,
+      "trained": true,
+      "status": "skipped"
+    },
+    {
+      "seed": 2,
+      "config": "tt-5k-lr1e-3",
+      "task": "decoding",
+      "done": true,
+      "trained": true,
+      "status": "skipped"
+    },
+    {
+      "seed": 2,
+      "config": "tt-5k-lr3e-3",
+      "task": "decoding",
+      "done": true,
+      "trained": true,
+      "status": "skipped"
+    },
+    {
+      "seed": 2,
+      "config": "tt-5k-lr1e-2",
+      "task": "decoding",
+      "done": true,
+      "trained": true,
+      "status": "skipped"
+    },
+    {
+      "seed": 2,
+      "config": "tt-9k-lr3e-4",
+      "task": "decoding",
+      "done": true,
+      "trained": true,
+      "status": "skipped"
+    },
+    {
+      "seed": 2,
+      "config": "tt-9k-lr1e-3",
+      "task": "decoding",
+      "done": true,
+      "trained": true,
+      "status": "skipped"
+    },
+    {
+      "seed": 2,
+      "config": "tt-9k-lr3e-3",
+      "task": "decoding",
+      "done": true,
+      "trained": true,
+      "status": "skipped"
+    },
+    {
+      "seed": 2,
+      "config": "tt-9k-lr1e-2",
+      "task": "decoding",
+      "done": true,
+      "trained": true,
+      "status": "skipped"
+    },
+    {
+      "seed": 2,
+      "config": "tt-14k-lr3e-4",
+      "task": "decoding",
+      "done": true,
+      "trained": true,
+      "status": "skipped"
+    },
+    {
+      "seed": 2,
+      "config": "tt-14k-lr1e-3",
+      "task": "decoding",
+      "done": true,
+      "trained": true,
+      "status": "skipped"
+    },
+    {
+      "seed": 2,
+      "config": "tt-14k-lr3e-3",
+      "task": "decoding",
+      "done": true,
+      "trained": true,
+      "status": "skipped"
+    },
+    {
+      "seed": 2,
+      "config": "tt-26k-lr3e-4",
+      "task": "decoding",
+      "done": true,
+      "trained": true,
+      "status": "skipped"
+    },
+    {
+      "seed": 2,
+      "config": "tt-26k-lr1e-3",
+      "task": "decoding",
+      "done": true,
+      "trained": true,
+      "status": "skipped"
+    },
+    {
+      "seed": 2,
+      "config": "tt-26k-lr3e-3",
+      "task": "decoding",
+      "done": true,
+      "trained": true,
+      "status": "skipped"
+    },
+    {
+      "seed": 2,
+      "config": "tt-26k-lr1e-2",
+      "task": "decoding",
+      "done": true,
+      "trained": true,
+      "status": "skipped"
+    },
+    {
+      "seed": 2,
+      "config": "tt-92k-lr3e-4",
+      "task": "decoding",
+      "done": true,
+      "trained": true,
+      "status": "skipped"
+    },
+    {
+      "seed": 2,
+      "config": "tt-92k-lr1e-3",
+      "task": "decoding",
+      "done": true,
+      "trained": true,
+      "status": "skipped"
+    },
+    {
+      "seed": 2,
+      "config": "tt-92k-lr3e-3",
+      "task": "decoding",
+      "done": true,
+      "trained": true,
+      "status": "skipped"
+    },
+    {
+      "seed": 2,
+      "config": "tt-92k-lr1e-2",
+      "task": "decoding",
+      "done": true,
+      "trained": true,
+      "status": "skipped"
+    },
+    {
+      "seed": 2,
+      "config": "tt-141k-lr3e-4",
+      "task": "decoding",
+      "done": true,
+      "trained": true,
+      "status": "skipped"
+    },
+    {
+      "seed": 2,
+      "config": "tt-141k-lr1e-3",
+      "task": "decoding",
+      "done": true,
+      "trained": true,
+      "status": "skipped"
+    },
+    {
+      "seed": 2,
+      "config": "tt-141k-lr3e-3",
+      "task": "decoding",
+      "done": true,
+      "trained": true,
+      "status": "skipped"
+    },
+    {
+      "seed": 2,
+      "config": "tt-808k-lr3e-4",
+      "task": "decoding",
+      "done": true,
+      "trained": true,
+      "status": "skipped"
+    },
+    {
+      "seed": 2,
+      "config": "tt-808k-lr1e-3",
+      "task": "decoding",
+      "done": true,
+      "trained": true,
+      "status": "skipped"
+    },
+    {
+      "seed": 2,
+      "config": "tt-808k-lr3e-3",
+      "task": "decoding",
+      "done": true,
+      "trained": true,
+      "status": "skipped"
+    },
+    {
+      "seed": 2,
+      "config": "tt-3M-lr3e-4",
+      "task": "decoding",
+      "done": true,
+      "trained": true,
+      "status": "skipped"
+    },
+    {
+      "seed": 2,
+      "config": "tt-3M-lr1e-3",
+      "task": "decoding",
+      "done": true,
+      "trained": true,
+      "status": "skipped"
+    },
+    {
+      "seed": 2,
+      "config": "tt-3M-lr3e-3",
+      "task": "decoding",
+      "done": true,
+      "trained": true,
+      "status": "skipped"
+    },
+    {
+      "seed": 3,
+      "config": "tt-2k-lr1e-2",
+      "task": "decoding",
+      "done": true,
+      "trained": true,
+      "status": "skipped"
+    },
+    {
+      "seed": 3,
+      "config": "tt-5k-lr1e-2",
+      "task": "decoding",
+      "done": true,
+      "trained": true,
+      "status": "skipped"
+    },
+    {
+      "seed": 3,
+      "config": "tt-9k-lr1e-2",
+      "task": "decoding",
+      "done": true,
+      "trained": true,
+      "status": "skipped"
+    },
+    {
+      "seed": 3,
+      "config": "tt-26k-lr1e-2",
+      "task": "decoding",
+      "done": true,
+      "trained": true,
+      "status": "skipped"
+    },
+    {
+      "seed": 3,
+      "config": "tt-92k-lr1e-2",
+      "task": "decoding",
+      "done": true,
+      "trained": true,
+      "status": "skipped"
+    },
+    {
+      "seed": 4,
+      "config": "tt-2k-lr1e-2",
+      "task": "decoding",
+      "done": true,
+      "trained": true,
+      "status": "skipped"
+    },
+    {
+      "seed": 4,
+      "config": "tt-5k-lr1e-2",
+      "task": "decoding",
+      "done": true,
+      "trained": true,
+      "status": "skipped"
+    },
+    {
+      "seed": 4,
+      "config": "tt-9k-lr1e-2",
+      "task": "decoding",
+      "done": true,
+      "trained": true,
+      "status": "skipped"
+    },
+    {
+      "seed": 4,
+      "config": "tt-26k-lr1e-2",
+      "task": "decoding",
+      "done": true,
+      "trained": true,
+      "status": "skipped"
+    },
+    {
+      "seed": 4,
+      "config": "tt-92k-lr1e-2",
+      "task": "decoding",
+      "done": true,
+      "trained": true,
+      "status": "skipped"
+    }
+  ]
+}
