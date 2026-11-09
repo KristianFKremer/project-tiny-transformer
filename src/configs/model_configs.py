@@ -176,6 +176,9 @@ CONFIGS = {
 # A grid config is named {base}-lr{lr}, e.g. tt-14k-lr1e-3: the base config at that fixed learning
 # rate, without the LR finder. Nothing else changes, so it has the base config's parameter count.
 SCALING_LR_GRID = [3e-4, 1e-3, 3e-3]
+# Extra LRs per base config in the full grid (run_sweep's scaling_lr). On decoding these configs did best
+# at 3e-3, the top of the grid, so they also ran at 1e-2 to check that the best LR lies inside the grid.
+SCALING_LR_EXTRA = {base: [1e-2] for base in ['tt-2k', 'tt-5k', 'tt-9k', 'tt-26k', 'tt-92k']}
 # The LR probe (run_sweep's scaling_lr_probe) also tries 1e-2: on decoding the full grid's best LR for
 # the small configs was its top value, 3e-3, and 1e-2 is where they get worse again.
 SCALING_LR_PROBE_GRID = SCALING_LR_GRID + [1e-2]

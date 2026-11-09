@@ -63,8 +63,10 @@ def test_lr_grid_configs():
     assert mc.lr_configkey("tt-14k", 3e-4) == "tt-14k-lr3e-4" and mc.lr_configkey("tt-3M", 1e-3) == "tt-3M-lr1e-3"
     assert mc.split_lr_configkey("tt-14k") == ("tt-14k", None)
     assert mc.split_lr_configkey("tt-w64-d3") == ("tt-w64-d3", None)
+    assert set(mc.SCALING_LR_EXTRA) <= set(run_sweep.SCALING_CONFIGS)
+    assert not {lr for lrs in mc.SCALING_LR_EXTRA.values() for lr in lrs} & set(mc.SCALING_LR_GRID)
     for base in run_sweep.SCALING_CONFIGS:
-        for lr in mc.SCALING_LR_GRID:
+        for lr in mc.SCALING_LR_GRID + mc.SCALING_LR_EXTRA.get(base, []):
             key = mc.lr_configkey(base, lr)
             assert mc.split_lr_configkey(key) == (base, lr)
             cfg = config(key)
@@ -76,7 +78,8 @@ def test_lr_grid_configs():
     with pytest.raises(ValueError):
         config("tt-nope-lr1e-3")
     sweep = run_sweep.SWEEPS["scaling_lr"]
-    assert len(sweep["configs"]) == len(run_sweep.SCALING_CONFIGS) * len(mc.SCALING_LR_GRID)
+    assert len(sweep["configs"]) == len(run_sweep.SCALING_CONFIGS) * len(mc.SCALING_LR_GRID) + 5
+    assert "tt-5k-lr1e-2" in sweep["configs"] and "tt-14k-lr1e-2" not in sweep["configs"]
     assert "--no_lr_finder" not in sweep["train_args"]   # the configs themselves skip the LR finder
     probe = run_sweep.SWEEPS["scaling_lr_probe"]
     assert set(sweep["configs"]) < set(probe["configs"])   # full scaling_lr runs count as probed

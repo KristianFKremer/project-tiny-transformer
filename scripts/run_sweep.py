@@ -46,8 +46,8 @@ import time
 from dataclasses import dataclass, asdict
 
 from src.runs import CHECKPOINT_ROOT, RESULTS_ROOT, is_run_complete, is_dynamics_complete, is_run_evaluated, build_run_meta
-from src.configs.model_configs import (WIDTH_SWEEP_CONFIGS, DEPTH_SWEEP_CONFIGS, SCALING_LR_GRID, SCALING_LR_PROBE_GRID,
-                                       lr_configkey, split_lr_configkey)
+from src.configs.model_configs import (WIDTH_SWEEP_CONFIGS, DEPTH_SWEEP_CONFIGS, SCALING_LR_GRID, SCALING_LR_EXTRA,
+                                       SCALING_LR_PROBE_GRID, lr_configkey, split_lr_configkey)
 from aggregate_seeds import validation_at, rank_lrs
 
 SCALING_CONFIGS = ['tt-2k', 'tt-5k', 'tt-9k', 'tt-14k', 'tt-26k', 'tt-92k', 'tt-141k', 'tt-808k', 'tt-3M']
@@ -62,10 +62,10 @@ SWEEPS = {
         "train_args": [],
     },
     # The scaling configs at each LR of a fixed grid instead of the LR finder (tt-14k-lr1e-3, ...; see
-    # SCALING_LR_GRID). aggregate_seeds.py picks one LR per config on validation data.
+    # SCALING_LR_GRID, plus SCALING_LR_EXTRA). aggregate_seeds.py picks one LR per config on validation data.
     "scaling_lr": {
-        "description": "Scaling configs x fixed LR grid (3e-4, 1e-3, 3e-3), best LR per config chosen on validation, on mapping, decoding, addition.",
-        "configs": [lr_configkey(c, lr) for c in SCALING_CONFIGS for lr in SCALING_LR_GRID],
+        "description": "Scaling configs x fixed LR grid (3e-4, 1e-3, 3e-3; 1e-2 too for tt-2k ... tt-92k), best LR per config chosen on validation, on mapping, decoding, addition.",
+        "configs": [lr_configkey(c, lr) for c in SCALING_CONFIGS for lr in SCALING_LR_GRID + SCALING_LR_EXTRA.get(c, [])],
         "tasks": ['mapping', 'decoding', 'addition'],
         "seeds": [0, 1, 2, 3, 4],
         "train_args": [],
