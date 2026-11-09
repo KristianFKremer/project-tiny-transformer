@@ -11,6 +11,7 @@ import json
 from contextlib import contextmanager
 
 from src.dataset.synthetic_dataset import SyntheticICLDataset
+from src.runs import write_json_atomic
 
 # RoPE Implementation
 class RotaryEmbedding(nn.Module):
@@ -514,8 +515,7 @@ class TinyTransformer(nn.Module):
         icl_min_step = 2000 
         
         def write_log():
-            with open(log_file, "w") as f:
-                json.dump({"meta": log_meta or {}, "metrics": metrics}, f)
+            write_json_atomic(log_file, {"meta": log_meta or {}, "metrics": metrics})
 
         if start_step > 0 and log_file and os.path.exists(log_file):
             try:
@@ -583,8 +583,7 @@ class TinyTransformer(nn.Module):
         def write_dynamics(complete=False):
             if dynamics_file:
                 os.makedirs(os.path.dirname(dynamics_file) or ".", exist_ok=True)
-                with open(dynamics_file, "w") as f:
-                    json.dump({"meta": log_meta or {}, "records": dyn_records, "complete": complete}, f)
+                write_json_atomic(dynamics_file, {"meta": log_meta or {}, "records": dyn_records, "complete": complete})
 
         def log_dynamics(at_step):
             if dyn_records and dyn_records[-1].get("step") == at_step:

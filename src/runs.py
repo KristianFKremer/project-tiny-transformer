@@ -18,6 +18,7 @@ import re
 import glob
 import json
 import subprocess
+import time
 from datetime import datetime, timezone
 
 DEFAULT_SEED = 1337
@@ -228,10 +229,31 @@ def build_run_meta(seed, configkey=None, task=None, flags=None, **extra):
     return meta
 
 
-def load_training_log(path):
-    """Returns (meta, metrics). Handles the new {"meta", "metrics"} format and legacy bare lists."""
-    with open(path, "r") as f:
-        data = json.load(f)
+def write_json_atomic(path, data):
+    """json.dump to a temp file next to path, then os.replace it over path: a reader never sees a
+    half-written file (run_sweep reads other seeds' training logs while their runs rewrite them)."""
+    tmp = f"{path}.tmp{os.getpid()}"
+    with open(tmp, "w") as f:
+        json.dump(data, f)
+    os.replace(tmp, path)
+
+
+def load_training_log(path, attempts=5):
+    """
+    Returns (meta, metrics). Handles the new {"meta", "metrics"} format and legacy bare lists.
+    On the Windows-mounted results dir a read that overlaps a rewrite can still fail for a moment
+    (ENOENT or ENODATA during os.replace, or a truncated file from code before write_json_atomic),
+    so a failed read is retried; the last attempt's error is raised.
+    """
+    for attempt in range(attempts):
+        try:
+            with open(path, "r") as f:
+                data = json.load(f)
+            break
+        except (OSError, ValueError):
+            if attempt == attempts - 1:
+                raise
+            time.sleep(0.5)
     if isinstance(data, list):
         return {}, data
     return data.get("meta", {}) or {}, data.get("metrics", []) or []

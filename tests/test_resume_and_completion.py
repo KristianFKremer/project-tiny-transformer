@@ -65,6 +65,26 @@ def test_interrupted_dynamics_retrain_is_not_complete(tmp_path):
     assert runs.is_dynamics_complete("mapping", "tt-2k", 7, results_root=res, checkpoint_root=ck)
 
 
+def test_training_log_atomic_write_and_retried_read(tmp_path, monkeypatch):
+    path = str(tmp_path / "training_log.json")
+    runs.write_json_atomic(path, {"meta": {"seed": 3}, "metrics": [{"step": 500}]})
+    assert os.listdir(tmp_path) == ["training_log.json"]   # no temp file left behind
+    assert runs.load_training_log(path) == ({"seed": 3}, [{"step": 500}])
+    # A read that catches a rewrite half-done (empty file) is retried until the log is whole again
+    _touch(path, b"")
+    sleeps = []
+    def finish_rewrite(seconds):
+        sleeps.append(seconds)
+        if len(sleeps) == 2:
+            runs.write_json_atomic(path, {"meta": {}, "metrics": [{"step": 1000}]})
+    monkeypatch.setattr(runs.time, "sleep", finish_rewrite)
+    assert runs.load_training_log(path) == ({}, [{"step": 1000}]) and len(sleeps) == 2
+    # A log that stays broken still raises once the attempts are used up
+    _touch(path, b"{")
+    with pytest.raises(ValueError):
+        runs.load_training_log(path, attempts=3)
+
+
 def test_is_run_evaluated(tmp_path):
     res = str(tmp_path / "results")
     assert not runs.is_run_evaluated("mapping", "tt-2k", 0, res)
