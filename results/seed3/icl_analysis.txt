@@ -312,12 +312,26 @@ Task: MAPPING
   Induction:         0.4786
   Status:              MODERATE ICL
 
+  Model: tt-5k-lr3e-2
+  ------------------------------------------------------------------
+  Flip Score:       15.00%
+  LCS Score:        -0.0007
+  Induction:         0.4768
+  Status:              WEAK ICL
+
   Model: tt-9k-lr3e-3
   ------------------------------------------------------------------
   Flip Score:        0.00%
   LCS Score:        -0.1707
   Induction:         0.0583
   Status:              NO ICL
+
+  Model: tt-9k-lr3e-2
+  ------------------------------------------------------------------
+  Flip Score:       30.00%
+  LCS Score:        -0.0658
+  Induction:         0.3274
+  Status:              MODERATE ICL
 
   Model: tt-14k-lr1e-2
   ------------------------------------------------------------------
@@ -378,6 +392,13 @@ Task: ADDITION
   Flip Score:        0.00%
   LCS Score:        -0.0213
   Induction:         0.0244
+  Status:              NO ICL
+
+  Model: tt-5k-lr3e-2
+  ------------------------------------------------------------------
+  Flip Score:        0.00%
+  LCS Score:        -0.0107
+  Induction:         0.0074
   Status:              NO ICL
 
   Model: tt-9k-lr1e-2
