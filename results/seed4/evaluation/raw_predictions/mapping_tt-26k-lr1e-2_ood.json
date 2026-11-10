@@ -1,0 +1,196 @@
+{
+  "meta": {
+    "seed": 4,
+    "config": "tt-26k-lr1e-2",
+    "task": "mapping",
+    "git_commit": "dea15ef9809dd1cfb2d2700049028ddb9f6ae030",
+    "git_dirty": false,
+    "torch_version": "2.9.1+cu130",
+    "timestamp": "2026-11-09T17:55:53+00:00",
+    "flags": {
+      "configs": [
+        "tt-26k-lr1e-2"
+      ],
+      "tasks": [
+        "mapping"
+      ],
+      "infinite": false,
+      "no_rope": false,
+      "no_eval": false,
+      "no_viz": true,
+      "icl_early_stopping": false,
+      "loss_early_stopping": false,
+      "steps": null,
+      "train_until_convergence": false,
+      "icl_halt": false,
+      "pause_at_step": null,
+      "digit_level": false,
+      "rule_diversity": false,
+      "exclude_family_idx": null,
+      "mapping_ood_type": "extrapolation",
+      "decoding_reversal": false,
+      "hard_icl": false,
+      "seed": 4,
+      "seeds": null,
+      "eval_seed": 0,
+      "no_lr_finder": false,
+      "lr": null,
+      "log_dynamics": false,
+      "dynamics_interval": null,
+      "dynamics_points": 40,
+      "dynamics_samples": 50,
+      "no_dynamics_checkpoints": false
+    },
+    "checkpoint": "checkpoints/mapping/tt-26k-lr1e-2/seed4/model_latest.pt",
+    "step": null,
+    "eval_seed": 0,
+    "digit_level": false,
+    "rule_diversity": false,
+    "mapping_ood_type": "extrapolation",
+    "decoding_reversal": false,
+    "hard_icl": false,
+    "exclude_family_idx": null
+  },
+  "predictions": [
+    {
+      "prompt": "27 -> 164\n12 -> 89\n13 -> 94\n26 -> 159\n31 -> 184\n28 -> ",
+      "expected_answer": "169",
+      "generated_text": "1779\n",
+      "extracted_answer": "1779",
+      "is_correct": false
+    },
+    {
+      "prompt": "35 -> 528\n20 -> 303\n17 -> 258\n30 -> 453\n21 -> 318\n14 -> ",
+      "expected_answer": "213",
+      "generated_text": "-> 39\n",
+      "extracted_answer": "-> 39",
+      "is_correct": false
+    },
+    {
+      "prompt": "16 -> 120\n33 -> 239\n29 -> 211\n28 -> 204\n18 -> 134\n20 -> ",
+      "expected_answer": "148",
+      "generated_text": "150\n",
+      "extracted_answer": "150",
+      "is_correct": false
+    },
+    {
+      "prompt": "30 -> 260\n34 -> 284\n11 -> 146\n41 -> 326\n19 -> 194\n25 -> ",
+      "expected_answer": "230",
+      "generated_text": "-> 29 -> 29 -> -> ->",
+      "extracted_answer": "-> 29 -> 29 -> -> ->",
+      "is_correct": false
+    },
+    {
+      "prompt": "15 -> 40\n37 -> 84\n12 -> 34\n30 -> 70\n13 -> 36\n14 -> ",
+      "expected_answer": "38",
+      "generated_text": "43\n",
+      "extracted_answer": "43",
+      "is_correct": false
+    },
+    {
+      "prompt": "23 -> 261\n17 -> 213\n39 -> 389\n34 -> 349\n25 -> 277\n20 -> ",
+      "expected_answer": "237",
+      "generated_text": "35\n",
+      "extracted_answer": "35",
+      "is_correct": false
+    },
+    {
+      "prompt": "25 -> 389\n23 -> 363\n11 -> 207\n34 -> 506\n30 -> 454\n22 -> ",
+      "expected_answer": "350",
+      "generated_text": "32\n",
+      "extracted_answer": "32",
+      "is_correct": false
+    },
+    {
+      "prompt": "19 -> 75\n22 -> 81\n35 -> 107\n18 -> 73\n24 -> 85\n25 -> ",
+      "expected_answer": "87",
+      "generated_text": "82\n",
+      "extracted_answer": "82",
+      "is_correct": false
+    },
+    {
+      "prompt": "28 -> 508\n19 -> 373\n35 -> 613\n16 -> 328\n25 -> 463\n34 -> ",
+      "expected_answer": "598",
+      "generated_text": "-> 39 -> -> -> -> ->",
+      "extracted_answer": "-> 39 -> -> -> -> ->",
+      "is_correct": false
+    },
+    {
+      "prompt": "21 -> 79\n29 -> 95\n41 -> 119\n12 -> 61\n40 -> 117\n13 -> ",
+      "expected_answer": "63",
+      "generated_text": "72\n",
+      "extracted_answer": "72",
+      "is_correct": false
+    },
+    {
+      "prompt": "12 -> 103\n33 -> 208\n41 -> 248\n34 -> 213\n18 -> 133\n40 -> ",
+      "expected_answer": "243",
+      "generated_text": "150\n",
+      "extracted_answer": "150",
+      "is_correct": false
+    },
+    {
+      "prompt": "28 -> 234\n34 -> 270\n37 -> 288\n19 -> 180\n13 -> 144\n27 -> ",
+      "expected_answer": "228",
+      "generated_text": "-> 14 -> 15 -> -> ->",
+      "extracted_answer": "-> 14 -> 15 -> -> ->",
+      "is_correct": false
+    },
+    {
+      "prompt": "39 -> 448\n34 -> 398\n40 -> 458\n23 -> 288\n14 -> 198\n36 -> ",
+      "expected_answer": "418",
+      "generated_text": "-> 29 -> 42 -> -> ->",
+      "extracted_answer": "-> 29 -> 42 -> -> ->",
+      "is_correct": false
+    },
+    {
+      "prompt": "31 -> 481\n30 -> 467\n39 -> 593\n24 -> 383\n22 -> 355\n18 -> ",
+      "expected_answer": "299",
+      "generated_text": "-> 39 -> -> -> -> ->",
+      "extracted_answer": "-> 39 -> -> -> -> ->",
+      "is_correct": false
+    },
+    {
+      "prompt": "18 -> 130\n31 -> 195\n41 -> 245\n24 -> 160\n13 -> 105\n38 -> ",
+      "expected_answer": "230",
+      "generated_text": "-> 109 -> 15 -> -> -",
+      "extracted_answer": "-> 109 -> 15 -> -> -",
+      "is_correct": false
+    },
+    {
+      "prompt": "12 -> 145\n35 -> 306\n28 -> 257\n20 -> 201\n34 -> 299\n32 -> ",
+      "expected_answer": "285",
+      "generated_text": "-> 19 -> -> -> -> ->",
+      "extracted_answer": "-> 19 -> -> -> -> ->",
+      "is_correct": false
+    },
+    {
+      "prompt": "26 -> 148\n17 -> 121\n27 -> 151\n37 -> 181\n28 -> 154\n36 -> ",
+      "expected_answer": "178",
+      "generated_text": "139\n",
+      "extracted_answer": "139",
+      "is_correct": false
+    },
+    {
+      "prompt": "12 -> 269\n32 -> 569\n28 -> 509\n31 -> 554\n21 -> 404\n29 -> ",
+      "expected_answer": "524",
+      "generated_text": "-> 49\n",
+      "extracted_answer": "-> 49",
+      "is_correct": false
+    },
+    {
+      "prompt": "29 -> 81\n39 -> 91\n31 -> 83\n35 -> 87\n15 -> 67\n25 -> ",
+      "expected_answer": "77",
+      "generated_text": "77\n",
+      "extracted_answer": "77",
+      "is_correct": true
+    },
+    {
+      "prompt": "11 -> 189\n32 -> 483\n20 -> 315\n29 -> 441\n26 -> 399\n28 -> ",
+      "expected_answer": "427",
+      "generated_text": "-> 29\n",
+      "extracted_answer": "-> 29",
+      "is_correct": false
+    }
+  ]
+}

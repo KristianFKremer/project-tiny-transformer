@@ -1,0 +1,196 @@
+{
+  "meta": {
+    "seed": 1,
+    "config": "tt-2k-lr1e-2",
+    "task": "addition",
+    "git_commit": "dea15ef9809dd1cfb2d2700049028ddb9f6ae030",
+    "git_dirty": false,
+    "torch_version": "2.9.1+cu130",
+    "timestamp": "2026-11-09T17:18:48+00:00",
+    "flags": {
+      "configs": [
+        "tt-2k-lr1e-2"
+      ],
+      "tasks": [
+        "addition"
+      ],
+      "infinite": false,
+      "no_rope": false,
+      "no_eval": false,
+      "no_viz": true,
+      "icl_early_stopping": false,
+      "loss_early_stopping": false,
+      "steps": null,
+      "train_until_convergence": false,
+      "icl_halt": false,
+      "pause_at_step": null,
+      "digit_level": false,
+      "rule_diversity": false,
+      "exclude_family_idx": null,
+      "mapping_ood_type": "extrapolation",
+      "decoding_reversal": false,
+      "hard_icl": false,
+      "seed": 1,
+      "seeds": null,
+      "eval_seed": 0,
+      "no_lr_finder": false,
+      "lr": null,
+      "log_dynamics": false,
+      "dynamics_interval": null,
+      "dynamics_points": 40,
+      "dynamics_samples": 50,
+      "no_dynamics_checkpoints": false
+    },
+    "checkpoint": "checkpoints/addition/tt-2k-lr1e-2/seed1/model_latest.pt",
+    "step": null,
+    "eval_seed": 0,
+    "digit_level": false,
+    "rule_diversity": false,
+    "mapping_ood_type": "extrapolation",
+    "decoding_reversal": false,
+    "hard_icl": false,
+    "exclude_family_idx": null
+  },
+  "predictions": [
+    {
+      "prompt": "93 + 42 = 135\n69 + 42 = 111\n76 + 54 = 130\n75 + 49 = 124\n29 + 59 = 88\n5 + 8 = ",
+      "expected_answer": "13",
+      "generated_text": "100\n",
+      "extracted_answer": "100",
+      "is_correct": false
+    },
+    {
+      "prompt": "9 + 3 = 12\n56 + 76 = 132\n84 + 44 = 128\n87 + 15 = 102\n85 + 36 = 121\n14 + 86 = ",
+      "expected_answer": "100",
+      "generated_text": "100\n",
+      "extracted_answer": "100",
+      "is_correct": true
+    },
+    {
+      "prompt": "9 + 18 = 27\n84 + 24 = 108\n28 + 68 = 96\n5 + 82 = 87\n99 + 62 = 161\n97 + 15 = ",
+      "expected_answer": "112",
+      "generated_text": "10\n",
+      "extracted_answer": "10",
+      "is_correct": false
+    },
+    {
+      "prompt": "25 + 58 = 83\n31 + 73 = 104\n18 + 95 = 113\n27 + 90 = 117\n31 + 24 = 55\n86 + 22 = ",
+      "expected_answer": "108",
+      "generated_text": "109\n",
+      "extracted_answer": "109",
+      "is_correct": false
+    },
+    {
+      "prompt": "10 + 30 = 40\n20 + 59 = 79\n14 + 85 = 99\n94 + 68 = 162\n39 + 58 = 97\n45 + 18 = ",
+      "expected_answer": "63",
+      "generated_text": "10 + 10 1\n",
+      "extracted_answer": "10 + 10 1",
+      "is_correct": false
+    },
+    {
+      "prompt": "21 + 32 = 53\n33 + 82 = 115\n79 + 37 = 116\n69 + 38 = 107\n29 + 18 = 47\n23 + 2 = ",
+      "expected_answer": "25",
+      "generated_text": "105\n",
+      "extracted_answer": "105",
+      "is_correct": false
+    },
+    {
+      "prompt": "21 + 63 = 84\n84 + 83 = 167\n82 + 16 = 98\n15 + 42 = 57\n47 + 55 = 102\n24 + 10 = ",
+      "expected_answer": "34",
+      "generated_text": "10 1\n",
+      "extracted_answer": "10 1",
+      "is_correct": false
+    },
+    {
+      "prompt": "20 + 70 = 90\n63 + 9 = 72\n59 + 73 = 132\n59 + 87 = 146\n37 + 4 = 41\n50 + 45 = ",
+      "expected_answer": "95",
+      "generated_text": "109\n",
+      "extracted_answer": "109",
+      "is_correct": false
+    },
+    {
+      "prompt": "28 + 25 = 53\n93 + 86 = 179\n10 + 30 = 40\n19 + 49 = 68\n83 + 57 = 140\n15 + 9 = ",
+      "expected_answer": "24",
+      "generated_text": "10\n",
+      "extracted_answer": "10",
+      "is_correct": false
+    },
+    {
+      "prompt": "48 + 38 = 86\n75 + 70 = 145\n33 + 81 = 114\n75 + 93 = 168\n82 + 78 = 160\n69 + 63 = ",
+      "expected_answer": "132",
+      "generated_text": "10\n",
+      "extracted_answer": "10",
+      "is_correct": false
+    },
+    {
+      "prompt": "62 + 93 = 155\n73 + 96 = 169\n96 + 83 = 179\n22 + 90 = 112\n29 + 60 = 89\n7 + 12 = ",
+      "expected_answer": "19",
+      "generated_text": "92\n",
+      "extracted_answer": "92",
+      "is_correct": false
+    },
+    {
+      "prompt": "76 + 40 = 116\n92 + 21 = 113\n15 + 55 = 70\n9 + 61 = 70\n19 + 50 = 69\n22 + 81 = ",
+      "expected_answer": "103",
+      "generated_text": "10 = 100\n",
+      "extracted_answer": "10 = 100",
+      "is_correct": false
+    },
+    {
+      "prompt": "67 + 29 = 96\n64 + 23 = 87\n10 + 79 = 89\n52 + 88 = 140\n95 + 84 = 179\n22 + 21 = ",
+      "expected_answer": "43",
+      "generated_text": "10 + 92 1\n",
+      "extracted_answer": "10 + 92 1",
+      "is_correct": false
+    },
+    {
+      "prompt": "45 + 55 = 100\n29 + 36 = 65\n22 + 98 = 120\n67 + 72 = 139\n77 + 54 = 131\n11 + 89 = ",
+      "expected_answer": "100",
+      "generated_text": "10\n",
+      "extracted_answer": "10",
+      "is_correct": false
+    },
+    {
+      "prompt": "25 + 67 = 92\n40 + 37 = 77\n2 + 86 = 88\n78 + 52 = 130\n26 + 36 = 62\n41 + 95 = ",
+      "expected_answer": "136",
+      "generated_text": "10 1\n",
+      "extracted_answer": "10 1",
+      "is_correct": false
+    },
+    {
+      "prompt": "23 + 79 = 102\n31 + 64 = 95\n2 + 10 = 12\n80 + 71 = 151\n78 + 68 = 146\n91 + 54 = ",
+      "expected_answer": "145",
+      "generated_text": "10\n",
+      "extracted_answer": "10",
+      "is_correct": false
+    },
+    {
+      "prompt": "88 + 92 = 180\n41 + 4 = 45\n2 + 61 = 63\n89 + 87 = 176\n50 + 82 = 132\n92 + 51 = ",
+      "expected_answer": "143",
+      "generated_text": "10 10\n",
+      "extracted_answer": "10 10",
+      "is_correct": false
+    },
+    {
+      "prompt": "91 + 78 = 169\n47 + 18 = 65\n53 + 97 = 150\n38 + 46 = 84\n46 + 9 = 55\n47 + 20 = ",
+      "expected_answer": "67",
+      "generated_text": "109\n",
+      "extracted_answer": "109",
+      "is_correct": false
+    },
+    {
+      "prompt": "9 + 82 = 91\n46 + 77 = 123\n66 + 29 = 95\n87 + 48 = 135\n5 + 13 = 18\n91 + 27 = ",
+      "expected_answer": "118",
+      "generated_text": "109\n",
+      "extracted_answer": "109",
+      "is_correct": false
+    },
+    {
+      "prompt": "48 + 20 = 68\n27 + 14 = 41\n62 + 89 = 151\n93 + 30 = 123\n24 + 50 = 74\n23 + 0 = ",
+      "expected_answer": "23",
+      "generated_text": "61\n",
+      "extracted_answer": "61",
+      "is_correct": false
+    }
+  ]
+}

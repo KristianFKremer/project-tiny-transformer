@@ -1,0 +1,196 @@
+{
+  "meta": {
+    "seed": 1,
+    "config": "tt-9k-lr1e-2",
+    "task": "addition",
+    "git_commit": "dea15ef9809dd1cfb2d2700049028ddb9f6ae030",
+    "git_dirty": false,
+    "torch_version": "2.9.1+cu130",
+    "timestamp": "2026-11-09T17:37:45+00:00",
+    "flags": {
+      "configs": [
+        "tt-9k-lr1e-2"
+      ],
+      "tasks": [
+        "addition"
+      ],
+      "infinite": false,
+      "no_rope": false,
+      "no_eval": false,
+      "no_viz": true,
+      "icl_early_stopping": false,
+      "loss_early_stopping": false,
+      "steps": null,
+      "train_until_convergence": false,
+      "icl_halt": false,
+      "pause_at_step": null,
+      "digit_level": false,
+      "rule_diversity": false,
+      "exclude_family_idx": null,
+      "mapping_ood_type": "extrapolation",
+      "decoding_reversal": false,
+      "hard_icl": false,
+      "seed": 1,
+      "seeds": null,
+      "eval_seed": 0,
+      "no_lr_finder": false,
+      "lr": null,
+      "log_dynamics": false,
+      "dynamics_interval": null,
+      "dynamics_points": 40,
+      "dynamics_samples": 50,
+      "no_dynamics_checkpoints": false
+    },
+    "checkpoint": "checkpoints/addition/tt-9k-lr1e-2/seed1/model_latest.pt",
+    "step": null,
+    "eval_seed": 0,
+    "digit_level": false,
+    "rule_diversity": false,
+    "mapping_ood_type": "extrapolation",
+    "decoding_reversal": false,
+    "hard_icl": false,
+    "exclude_family_idx": null
+  },
+  "predictions": [
+    {
+      "prompt": "232 + 248 = 480\n208 + 270 = 478\n298 + 256 = 554\n261 + 294 = 555\n258 + 273 = 531\n270 + 263 = ",
+      "expected_answer": "533",
+      "generated_text": "75\n",
+      "extracted_answer": "75",
+      "is_correct": false
+    },
+    {
+      "prompt": "249 + 242 = 491\n228 + 294 = 522\n281 + 278 = 559\n302 + 237 = 539\n291 + 306 = 597\n230 + 217 = ",
+      "expected_answer": "447",
+      "generated_text": "37\n",
+      "extracted_answer": "37",
+      "is_correct": false
+    },
+    {
+      "prompt": "268 + 230 = 498\n234 + 247 = 481\n302 + 292 = 594\n257 + 227 = 484\n228 + 289 = 517\n214 + 228 = ",
+      "expected_answer": "442",
+      "generated_text": "45\n",
+      "extracted_answer": "45",
+      "is_correct": false
+    },
+    {
+      "prompt": "216 + 245 = 461\n252 + 267 = 519\n230 + 273 = 503\n218 + 264 = 482\n281 + 234 = 515\n262 + 259 = ",
+      "expected_answer": "521",
+      "generated_text": "85\n",
+      "extracted_answer": "85",
+      "is_correct": false
+    },
+    {
+      "prompt": "224 + 284 = 508\n274 + 286 = 560\n256 + 221 = 477\n231 + 237 = 468\n270 + 263 = 533\n257 + 211 = ",
+      "expected_answer": "468",
+      "generated_text": "44\n",
+      "extracted_answer": "44",
+      "is_correct": false
+    },
+    {
+      "prompt": "260 + 299 = 559\n277 + 269 = 546\n230 + 222 = 452\n276 + 272 = 548\n308 + 294 = 602\n240 + 264 = ",
+      "expected_answer": "504",
+      "generated_text": "85\n",
+      "extracted_answer": "85",
+      "is_correct": false
+    },
+    {
+      "prompt": "287 + 246 = 533\n297 + 225 = 522\n245 + 276 = 521\n259 + 257 = 516\n211 + 244 = 455\n305 + 274 = ",
+      "expected_answer": "579",
+      "generated_text": "89\n",
+      "extracted_answer": "89",
+      "is_correct": false
+    },
+    {
+      "prompt": "273 + 240 = 513\n237 + 215 = 452\n299 + 267 = 566\n307 + 277 = 584\n219 + 283 = 502\n283 + 280 = ",
+      "expected_answer": "563",
+      "generated_text": "95\n",
+      "extracted_answer": "95",
+      "is_correct": false
+    },
+    {
+      "prompt": "307 + 274 = 581\n299 + 281 = 580\n228 + 236 = 464\n238 + 294 = 532\n263 + 248 = 511\n241 + 212 = ",
+      "expected_answer": "453",
+      "generated_text": "35\n",
+      "extracted_answer": "35",
+      "is_correct": false
+    },
+    {
+      "prompt": "274 + 247 = 521\n216 + 305 = 521\n239 + 284 = 523\n248 + 231 = 479\n259 + 248 = 507\n217 + 241 = ",
+      "expected_answer": "458",
+      "generated_text": "55\n",
+      "extracted_answer": "55",
+      "is_correct": false
+    },
+    {
+      "prompt": "297 + 249 = 546\n308 + 303 = 611\n219 + 276 = 495\n249 + 211 = 460\n283 + 276 = 559\n245 + 291 = ",
+      "expected_answer": "536",
+      "generated_text": "142\n",
+      "extracted_answer": "142",
+      "is_correct": false
+    },
+    {
+      "prompt": "220 + 265 = 485\n307 + 268 = 575\n214 + 210 = 424\n225 + 260 = 485\n230 + 222 = 452\n208 + 238 = ",
+      "expected_answer": "446",
+      "generated_text": "55\n",
+      "extracted_answer": "55",
+      "is_correct": false
+    },
+    {
+      "prompt": "260 + 288 = 548\n302 + 276 = 578\n208 + 252 = 460\n306 + 301 = 607\n285 + 275 = 560\n296 + 276 = ",
+      "expected_answer": "572",
+      "generated_text": "94\n",
+      "extracted_answer": "94",
+      "is_correct": false
+    },
+    {
+      "prompt": "272 + 308 = 580\n256 + 226 = 482\n269 + 215 = 484\n287 + 235 = 522\n288 + 256 = 544\n282 + 243 = ",
+      "expected_answer": "525",
+      "generated_text": "05\n",
+      "extracted_answer": "05",
+      "is_correct": false
+    },
+    {
+      "prompt": "262 + 300 = 562\n269 + 212 = 481\n291 + 267 = 558\n271 + 219 = 490\n288 + 211 = 499\n274 + 282 = ",
+      "expected_answer": "556",
+      "generated_text": "95\n",
+      "extracted_answer": "95",
+      "is_correct": false
+    },
+    {
+      "prompt": "297 + 228 = 525\n250 + 250 = 500\n307 + 267 = 574\n255 + 224 = 479\n308 + 259 = 567\n261 + 226 = ",
+      "expected_answer": "487",
+      "generated_text": "44\n",
+      "extracted_answer": "44",
+      "is_correct": false
+    },
+    {
+      "prompt": "260 + 248 = 508\n215 + 301 = 516\n299 + 292 = 591\n283 + 272 = 555\n290 + 295 = 585\n292 + 269 = ",
+      "expected_answer": "561",
+      "generated_text": "95\n",
+      "extracted_answer": "95",
+      "is_correct": false
+    },
+    {
+      "prompt": "265 + 226 = 491\n221 + 227 = 448\n259 + 222 = 481\n252 + 283 = 535\n236 + 209 = 445\n255 + 211 = ",
+      "expected_answer": "466",
+      "generated_text": "44\n",
+      "extracted_answer": "44",
+      "is_correct": false
+    },
+    {
+      "prompt": "298 + 276 = 574\n254 + 304 = 558\n272 + 253 = 525\n213 + 277 = 490\n262 + 242 = 504\n254 + 284 = ",
+      "expected_answer": "538",
+      "generated_text": "138\n",
+      "extracted_answer": "138",
+      "is_correct": false
+    },
+    {
+      "prompt": "263 + 220 = 483\n300 + 220 = 520\n228 + 252 = 480\n285 + 252 = 537\n261 + 222 = 483\n263 + 222 = ",
+      "expected_answer": "485",
+      "generated_text": "45\n",
+      "extracted_answer": "45",
+      "is_correct": false
+    }
+  ]
+}
