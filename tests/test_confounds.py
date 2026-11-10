@@ -84,6 +84,10 @@ def test_lr_grid_configs():
     probe = run_sweep.SWEEPS["scaling_lr_probe"]
     assert set(sweep["configs"]) < set(probe["configs"])   # full scaling_lr runs count as probed
     assert all(config(c)["lr_finder"] is False for c in probe["configs"])
+    assert len(probe["configs"]) == len(run_sweep.SCALING_CONFIGS) * len(mc.SCALING_LR_PROBE_GRID) + 5
+    assert "tt-14k-lr3e-2" in probe["configs"] and "tt-92k-lr3e-2" not in probe["configs"]
+    assert config("tt-14k-lr3e-2")["learning_rate"] == 3e-2 and mc.split_lr_configkey("tt-14k-lr3e-2") == ("tt-14k", 3e-2)
+    assert not {lr for lrs in mc.SCALING_LR_PROBE_EXTRA.values() for lr in lrs} & set(mc.SCALING_LR_PROBE_GRID)
     # fit checks the validation set every 500 steps from step 2000 on: the probe must stop on such a step
     assert probe["probe_steps"] >= 2000 and probe["probe_steps"] % 500 == 0
     assert all(probe["probe_steps"] < config(c)["train_steps"] for c in probe["configs"])

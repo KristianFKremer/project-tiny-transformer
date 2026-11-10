@@ -182,6 +182,10 @@ SCALING_LR_EXTRA = {base: [1e-2] for base in ['tt-2k', 'tt-5k', 'tt-9k', 'tt-26k
 # The LR probe (run_sweep's scaling_lr_probe) also tries 1e-2: on decoding the full grid's best LR for
 # the small configs was its top value, 3e-3, and 1e-2 is where they get worse again.
 SCALING_LR_PROBE_GRID = SCALING_LR_GRID + [1e-2]
+# Extra probe LRs per base config. With that grid the probe picked 1e-2, its top value, for tt-2k ... tt-26k
+# on addition (and for some of them on mapping and decoding), so these configs are also probed at 3e-2
+# to check that the best LR lies inside the grid.
+SCALING_LR_PROBE_EXTRA = {base: [3e-2] for base in ['tt-2k', 'tt-5k', 'tt-9k', 'tt-14k', 'tt-26k']}
 
 
 def lr_configkey(base, lr):
