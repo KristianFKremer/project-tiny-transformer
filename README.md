@@ -19,9 +19,86 @@ When does a transformer start to learn from its prompt, and which circuit does i
 
 ## 📈 Results
 
-> **Status (November 2026):** the framework for all five questions is implemented and covered by 66 CPU tests. The 5-seed sweeps (about 400 runs) come next; this section is filled in as each sweep finishes. Earlier single-seed runs (seed 1337) are not reported here: they predate the multi-seed setup and the log-prob metrics.
+> **Status (November 2026):** question 1 is answered for all three tasks: 9 configs (`tt-2k` ... `tt-3M`), 5 seeds (0-4), learning rate chosen on validation. Questions 2-5 are implemented and tested but not yet run at 5 seeds. Earlier single-seed runs (seed 1337) are not reported: they predate the multi-seed setup and the log-prob metrics.
 
-<!-- Per sweep: headline number (mean ± std over seeds), one figure from results/plots/aggregate/, and the git commit from the result JSON's meta block. -->
+**How to read the numbers.** Accuracy is exact match on 100 prompts per k (k = 0..5 in-context examples), drawn with the same evaluation seed for every run, so the spread across seeds comes from training only. A **threshold** is the parameter count at which a seed first reaches 50% accuracy (log-interpolated between neighbouring configs), reported as mean ± std over the 5 seeds. Every run trains its full step budget (10k steps up to `tt-141k`, 15k for `tt-808k`, 20k for `tt-3M`, batch 32) and is evaluated at its final checkpoint.
+
+### 1. The LR finder created most of the size threshold
+
+The first decoding sweep used an automatic LR range test (`src/lr_finder.py`) per run. Below 26k parameters every model stayed at chance. Replacing it with a fixed LR grid (3e-4, 1e-3, 3e-3, 1e-2), with the LR picked per config on a held-out validation set, moved the 1-shot threshold down by almost an order of magnitude:
+
+| Decoding, threshold (params) | 1-shot | 3-shot | 5-shot |
+|---|---|---|---|
+| LR finder | 29.0k ± 13.5k | 167k ± 59k | 221k ± 84k |
+| LR grid, chosen on validation | **3.4k ± 0.4k** | **61k ± 40k** | **101k ± 62k** |
+
+| Decoding, mean accuracy % (1 / 3 / 5-shot) | tt-5k | tt-9k | tt-26k | tt-92k | tt-141k | tt-808k |
+|---|---|---|---|---|---|---|
+| LR finder | 4 / 4 / 5 | 3 / 4 / 5 | 67 / 19 / 14 | 100 / 32 / 24 | 100 / 56 / 36 | 100 / 100 / 98 |
+| LR grid | 93 / 27 / 13 | 100 / 31 / 19 | 100 / 40 / 26 | 100 / 52 / 35 | 100 / 81 / 55 | 100 / 100 / 100 |
+
+**Why the finder failed** (exact replay of seed 0):
+- The range test runs 100 steps from initialization. In that window the loss only measures learning the `X -> Y` *format*: it bottoms out near the loss of guessing the letters at random. That part keeps getting faster up to LR ~9e-2 for small models, so the finder picks 2-9e-2.
+- The in-context part of the task is learned later, after a loss plateau, and needs ~3e-3. At the finder's LRs, `tt-2k` ... `tt-14k` never leave the plateau and answer the same constant letter to every prompt. With a fixed LR they leave it around step 2000.
+- A secondary error: the finder takes the steepest point of an exponentially smoothed loss curve, which lags the raw curve and lands 2-6x higher still. Fixing that alone would still leave the pick 2-6x too high.
+- Large models were unaffected because their loss bottoms out early in the range test.
+
+Takeaway: a short LR range test from initialization measures the easiest thing the model can learn first, not the capability under study.
+
+### 2. Thresholds per task
+
+Same 9 configs, LR chosen by a 3,000-step probe (section 4), 5 seeds:
+
+| Threshold (params) | 1-shot | 2-shot | 3-shot | 5-shot |
+|---|---|---|---|---|
+| `decoding` | 4.4k ± 1.7k | 14k ± 9k | 61k ± 40k | 101k ± 62k |
+| `mapping` | not reached (by design, see below) | 392k ± 50k | 235k ± 51k | 135k ± 25k |
+| `addition` | 4.4k ± 1.3k | 4.3k ± 1.4k | 4.5k ± 1.3k | 4.4k ± 1.3k |
+
+![Decoding accuracy and log p(correct answer) vs parameters, mean ± std over 5 seeds](results/plots/aggregate/scaling_lr_probe_decoding_params.png)
+
+Three caveats are part of the result:
+- **Decoding 1-shot is a copy task.** The query always asks for one of the keys in the context. With a single example there is only one possible answer, so "repeat the last value" scores 100%. Real lookup (pick the matching key among several) starts at 2 shots. This is why `tt-9k` scores 100% at 1-shot but 31% at 3-shot. The 3- and 5-shot thresholds (61k and 101k) are the in-context-learning thresholds.
+- **Mapping 1-shot cannot be solved.** `y = a*x + b` has two unknowns and one example does not determine them. Unlike decoding, more examples make mapping *easier*: the threshold drops from 392k (2-shot) to 135k (5-shot).
+- **Addition does not need the context.** 0-shot is already 85-99% from `tt-14k` up, so its flat thresholds are the no-ICL baseline.
+
+### 3. Accuracy jumps, log p(correct answer) rises smoothly
+
+For each seed, both metrics were fitted with a straight line against log10(params) over `tt-2k` ... `tt-808k`. `tt-3M` is left out because both metrics are already saturated at `tt-808k`. The "largest step" column is the biggest increase between two neighbouring configs, as a share of the total rise from `tt-2k` to `tt-808k`. Mean ± std over 5 seeds:
+
+| | log p slope (nats per 10x params) | R² log p | R² accuracy | largest step, log p / accuracy |
+|---|---|---|---|---|
+| decoding 1-shot (copy) | 1.34 ± 0.14 | 0.73 ± 0.07 | 0.35 ± 0.08 | 50% / 94% |
+| decoding 3-shot | 1.35 ± 0.08 | 0.96 ± 0.03 | 0.79 ± 0.12 | 37% / 59% |
+| decoding 5-shot | 1.28 ± 0.08 | 0.95 ± 0.02 | 0.79 ± 0.10 | 40% / 60% |
+| mapping 3-shot | 1.44 ± 0.07 | 0.95 ± 0.01 | 0.82 ± 0.02 | 34% / 55% |
+| mapping 5-shot | 1.63 ± 0.05 | 0.97 ± 0.01 | 0.88 ± 0.03 | 28% / 42% |
+
+- **At 3 and 5 shots, log p is close to linear in log params** (R² ≥ 0.95). Every 10x in parameters multiplies the probability of the correct answer by about e^1.35 ≈ 4 on decoding, and by 4-5x on mapping.
+- **Accuracy fits a line less well**, and one step between neighbouring configs carries 55-60% of its rise. The multi-shot "emergence" in accuracy is therefore mostly a steady improvement read through a thresholded metric (Schaeffer et al. 2023).
+- **Decoding 1-shot is the exception.** Accuracy rises in a single step: 94% of its rise happens between one pair of neighbouring configs, For seeds 1, 3 and 4 that step is `tt-2k` → `tt-5k` (to 100%), for seed 2 it is `tt-5k` → `tt-9k`, and seed 0 is at 67% at `tt-5k`. Log p jumps there too (50% of its rise). Copying the only answer in the context switches on rather than improving gradually.
+- **Caveat:** neighbouring configs are 0.2-0.75 decades apart in params, so part of a large step can come from a large gap.
+
+Addition is left out: it is solved without the context, and its log p saturates from `tt-14k` up, so a line does not describe it. Computed by `python scripts/logprob_slope.py` from `results/seed{0..4}/evaluation/suite_{task}.json`, at the LR chosen in `results/aggregate/scaling_lr_probe_lr_selection.csv`. All k = 0..5 are in `results/aggregate/scaling_lr_probe_logprob_slope.csv`.
+
+### 4. A 3,000-step LR probe recovers most of the full grid at half the cost
+
+The `scaling_lr_probe` sweep trains every LR for 3,000 steps, picks the best on validation (pooled over seeds) and trains only that LR to the end.
+- On decoding it picks the same LR as the full grid for 6 of 9 configs.
+- Its 1-shot threshold is 4.4k ± 1.7k instead of 3.4k ± 0.4k, mainly because of `tt-5k`: it picked 1e-2, which reaches 74% at 1-shot versus 93% at 3e-3. The 3- and 5-shot thresholds are identical.
+- After the probes, a single LR is trained to the end instead of the whole grid, so a sweep takes about half the steps.
+- Grid edges were checked by probing 3e-2 for `tt-2k` ... `tt-26k`. It won only for `addition tt-5k` (1-shot 47 → 77%, still at the top of the grid) and for `mapping tt-5k` / `tt-9k`, which stay near chance at every LR.
+
+### 5. Near the threshold, seeds disagree
+
+Close to a threshold the 5 seeds split into "learned" and "did not learn" rather than spreading evenly. Examples: decoding 3-shot is 21-94% for `tt-92k` and 44-99% for `tt-141k`, and addition 3-shot is 29-92% for `tt-5k`. With 1-3 seeds, a threshold in this range can move by a full config. All thresholds above are therefore reported per seed with their std, and the per-seed values are in `results/aggregate/*_thresholds.csv` (min, max and the count of seeds that never reach 50%).
+
+### Open questions and limitations
+- **Step budget.** The 3/5-shot thresholds hold *at this budget*. Below `tt-26k`, decoding 3-shot levels off by 6-8k steps at any LR. Mid-size configs may still gain with longer training, and a 5-seed check at a longer budget is planned.
+- **Size vs depth.** The `tt-*` ladder changes depth, width and heads together, so questions 1 and 2 are not yet separated; the `width` / `depth` sweeps do that.
+- **Not yet run at 5 seeds:** causal interpretability (Q3), training dynamics (Q4), the TransformerLens bridge (Q5).
+
+**Provenance.** LR-finder baseline: commit `b6c1723` (`results/aggregate/scaling_*`). Full LR grid: `4d56b3d` (`scaling_lr_*`). LR probe: `dea15ef`, `1ad9bf9`, `970068f` (`scaling_lr_probe_*`). Every result JSON records the commit it was produced with in its `meta` block.
 
 ## 🚀 Quick Start
 
@@ -38,17 +115,18 @@ python -m venv .venv
 `experiment.py` and `src/evaluation/suite.py` automatically re-launch themselves inside `.venv` if started with another interpreter. Run commands from the repo root (set `PYTHONPATH=.` when invoking modules directly).
 
 ### 2. Training
-Use `experiment.py` to train models on synthetic tasks. Supports infinite data, automatic LR finding, and convergence-based early stopping.
-```powershell
-# Train until 100% ICL accuracy or convergence
-python experiment.py --configs tt-26k tt-141k --tasks mapping arithmetic_symbolic --train_until_convergence --infinite
+Use `experiment.py` to train models on the synthetic tasks. **Give every run a fixed learning rate.** The plain `tt-2k` ... `tt-3M` names still run the old LR range test first, which picks rates 7-30x too high for small models (see Results, section 1). The grid names `{base}-lr{lr}` fix the LR and keep their results separate from the base config's:
+```bash
+# tt-9k at a fixed LR of 3e-3: full step budget, evaluated at the final checkpoint
+python experiment.py --configs tt-9k-lr3e-3 --tasks decoding --seed 0
 ```
+`--lr X` also fixes the LR, but stores the run under the base name (e.g. `tt-9k`), where it overwrites a run with the finder. `--infinite` draws fresh data every step. `--icl_halt`, `--icl_early_stopping`, `--loss_early_stopping` and `--train_until_convergence` stop early; none of the results in this README use them.
 Every run is seeded (`--seed`, default `1337`; `--seeds 0 1 2` loops over several seeds in one invocation). The seed is re-applied before every config/task run, so a run's result does not depend on what else was in the same command.
 
 ### 3. Evaluation
 Run the modular evaluation suite to calculate LCS, Induction Scores, and OOD robustness.
 ```bash
-python src/evaluation/suite.py --configs tt-26k tt-141k --tasks mapping arithmetic_symbolic --seed 1337
+python src/evaluation/suite.py --configs tt-9k-lr3e-3 --tasks decoding --seed 0
 ```
 All evaluation scripts (`src/evaluation/suite.py`, `scripts/evaluate_*.py`, `scripts/probe_induction_heads.py`, `src/plots/visualize.py`, `scripts/plot_global_scaling.py`) take `--seed` to select the run.
 
@@ -56,11 +134,13 @@ All evaluation scripts (`src/evaluation/suite.py`, `scripts/evaluate_*.py`, `scr
 
 ## 🔁 Reproduce
 
-One command runs the full scaling sweep: 9 configs (`tt-2k` ... `tt-3M`) x 3 tasks (mapping, decoding, addition) x 5 seeds (0-4) = 135 runs.
+The Results come from one sweep: 9 configs (`tt-2k` ... `tt-3M`) x 3 tasks (mapping, decoding, addition) x 5 seeds (0-4). Every LR of the grid is probed for 3,000 steps, and only the best LR per config is trained to the end.
 ```bash
-python scripts/run_sweep.py              # needs a GPU and days of compute
-python scripts/run_sweep.py --dry_run    # print the plan and which runs are already done
+python scripts/run_sweep.py --sweep scaling_lr_probe              # needs a GPU, roughly a day on one consumer card
+python scripts/run_sweep.py --sweep scaling_lr_probe --dry_run    # print the plan and which runs are already done
 ```
+- The LR choice is pooled over all seeds of the command. If you split the seeds into parallel streams (`--seeds N`), each stream stops after its probes until every seed is probed; run the streams again to continue.
+- `--sweep scaling` (the default) is the LR-finder baseline and `--sweep scaling_lr` the full LR grid, both kept for Results section 1.
 - A run counts as done once its final checkpoint (`model_latest.pt`) exists **and** its config is in `results/seed{N}/evaluation/suite_{task}.json` (only the checkpoint with `--no_eval`; `--sweep dynamics` also needs a dynamics log that covers the whole run). Done runs are skipped, so an interrupted sweep is resumed by running the same command again. A run that was trained but not evaluated is re-run and only evaluates (`[eval]` in `--dry_run`).
 - **Exact resume:** next to every `model-step-{N}.pt` the optimizer, scheduler, early-stopping counters and RNG states are saved (`train_state-step-{N}.pt`, latest only), so a run interrupted during training and resumed ends identical to an uninterrupted one. Runs resumed from checkpoints without that file (older runs) continue with fresh optimizer and RNG streams and are not bit-reproducible; the training log's `meta` records `resumed_from_step` and `resume_exact` for every resumed run.
 - **Evaluation seed:** the suite draws all its prompts after `set_seed(--eval_seed)` (default 0, the same for every training seed and recorded as `eval_seed`), so seed-to-seed spread reflects training only and re-running `src/evaluation/suite.py` reproduces the numbers written by `experiment.py`.
@@ -183,7 +263,7 @@ python scripts/transformerlens_bridge.py --all_heads --compare_with results/seed
 
 ## 📊 Key Features
 - **Full step budget**: every run trains for its config's `train_steps`, and evaluation and the interpretability scripts use the final model (`model_latest.pt`). `--icl_halt` stops once a fixed 3-shot validation set reaches 100% (implied by `--train_until_convergence`); `--icl_early_stopping` / `--loss_early_stopping` stop on patience. Results before 2026-11-05 used the halt and the best-3-shot checkpoint, which cut tt-808k and tt-3M short.
-- **LR Finder**: Automatically calibrates learning rates before training (skipped for the controlled sweeps and with `--no_lr_finder` / `--lr`).
+- **LR selection on validation**: `scaling_lr` trains every LR of a fixed grid and keeps the best per config, and `scaling_lr_probe` probes each LR for 3,000 steps and trains only the best one (`scripts/aggregate_seeds.py` writes the choice to `results/aggregate/{sweep}_lr_selection.csv`). The old LR range test (`src/lr_finder.py`) is kept only as the baseline of Results section 1. It still runs for the plain `tt-*` names unless `--lr` / `--no_lr_finder` is given.
 - **Modular Evaluation**: Decoupled engine for Noise Robustness, Label Flipping, and Induction Head probing.
 
 ---
@@ -193,7 +273,7 @@ python scripts/transformerlens_bridge.py --all_heads --compare_with results/seed
   - `model/`: Core `TinyTransformer` architecture.
   - `dataset/`: Generators for Addition, Arithmetic, Mapping, and Decoding.
   - `evaluation/`: Modular engine for metrics and OOD probes.
-  - `lr_finder.py`: Learning rate range tester.
+  - `lr_finder.py`: Learning rate range tester (baseline only, see Results section 1).
 - `scripts/`: Specialized research scripts (Induction probing, Scaling visualization, `run_sweep.py`, `aggregate_seeds.py`, `ablate_heads.py`, `activation_patching.py`, `induction_circuit.py`, `plot_dynamics.py`, `run_interpretability.py`).
 - `src/evaluation/circuits.py`: Previous-token / induction / K-composition scores, clean-corrupted prompt pairs, dynamics callback.
 - `src/configs/model_configs.py`: All configs (`tt-*` scaling, `tt-w{dim}-d{depth}` controlled sweeps) and `count_params`.
