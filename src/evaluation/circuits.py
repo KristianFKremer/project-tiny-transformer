@@ -9,6 +9,9 @@ Weight-based composition (Elhage et al. 2021, "A Mathematical Framework for Tran
     composition_scores     K-/Q-/V-composition between an earlier head's OV circuit and a later head's QK / OV circuit
 Causal checks (use the ablation hooks of TinyTransformer):
     find_induction_circuit ablate the top previous-token head and measure the drop in the induction head's score
+Task-prompt measures (used by scripts/answer_sources.py and scripts/ablate_heads.py):
+    classify_answer        is a prediction the correct answer, another in-context example's answer, or neither
+    answer_attention       attention from the answer position to the matching example's answer / key, on task prompts
 Helpers shared by scripts/ablate_heads.py, scripts/activation_patching.py, experiment.py --log_dynamics
 and scripts/plot_dynamics.py: batched answer log-probs, clean/corrupted prompt pairs, a training-dynamics
 callback, log-spaced step schedules, transient-ICL detection and Spearman correlation.
@@ -463,6 +466,77 @@ def make_patching_pairs(task, n_pairs, n_shots=3, seed=0, max_len=None, **datase
             clean.append({"prompt": item['prompt'], "answer": item['answer']})
             corrupt.append(c)
     return clean, corrupt
+
+
+# --- Where the answer comes from ---
+
+def example_layout(prompt):
+    """
+    Character layout of a k-shot prompt "l1 -> r1\\n...\\nq -> " (the models are character-level, so a
+    character offset is a token position). Returns None if the format is not recognised, else
+        {"examples": [(lhs, rhs)], "query": lhs, "lhs_pos": [...], "rhs_pos": [...], "match": i or None}
+    where lhs_pos[i] / rhs_pos[i] are the offsets of example i's first key / answer character and match is
+    the last example whose key equals the query (None if the query key is not in the context, e.g. mapping).
+    """
+    parsed = _split_prompt(prompt)
+    if parsed is None:
+        return None
+    examples, q_lhs, sep = parsed
+    lhs_pos, rhs_pos, pos = [], [], 0
+    for lhs, rhs in examples:
+        lhs_pos.append(pos)
+        rhs_pos.append(pos + len(lhs) + len(sep))
+        pos += len(lhs) + len(sep) + len(rhs) + 1
+    hits = [i for i, (l, _) in enumerate(examples) if l == q_lhs]
+    return {"examples": examples, "query": q_lhs, "lhs_pos": lhs_pos, "rhs_pos": rhs_pos, "match": hits[-1] if hits else None}
+
+
+ANSWER_SOURCES = ("correct", "context", "other")
+
+
+def classify_answer(prompt, answer, prediction):
+    """
+    Where a predicted answer comes from: ("correct", None) if it equals the true answer, ("context", i) if it
+    equals the answer of in-context example i (the first such example), else ("other", None).
+    """
+    if prediction == answer.strip():
+        return "correct", None
+    lay = example_layout(prompt)
+    if lay is not None:
+        for i, (_, rhs) in enumerate(lay["examples"]):
+            if prediction == rhs:
+                return "context", i
+    return "other", None
+
+
+@torch.no_grad()
+def answer_attention(model, items, device='cpu', batch_size=64):
+    """
+    Mean attention weight, per head, from the last prompt position (where the answer is predicted) to the
+    first character of the matching example's answer ("answer") and of its key ("key"), over the items whose
+    query key occurs in the context. Unlike the single-template probe_induction_heads score this is
+    measured on real task prompts. Returns {"answer": [L, H], "key": [L, H], "n_items": n}.
+    """
+    model.eval()
+    L, H = len(model.blocks), model.blocks[0].attn.n_heads
+    ans, key, n = np.zeros((L, H)), np.zeros((L, H)), 0
+    usable = [(it, lay) for it in items for lay in [example_layout(it['prompt'])] if lay is not None and lay["match"] is not None]
+    for i in range(0, len(usable), batch_size):
+        chunk = usable[i:i + batch_size]
+        inp, _, _, plens = encode_items(model.stoi, [it for it, _ in chunk], model.max_len)
+        _, cache = model.run_with_cache(inp.to(device))
+        for b, (_, lay) in enumerate(chunk):
+            t = plens[b] - 1
+            if t >= inp.shape[1]:
+                continue   # prompt truncated at max_len
+            for l in range(L):
+                a = cache["attn"][l][b, :, t].float().cpu().numpy()
+                ans[l] += a[:, lay["rhs_pos"][lay["match"]]]
+                key[l] += a[:, lay["lhs_pos"][lay["match"]]]
+            n += 1
+    if n:
+        ans, key = ans / n, key / n
+    return {"answer": ans, "key": key, "n_items": n}
 
 
 # --- Training dynamics ---

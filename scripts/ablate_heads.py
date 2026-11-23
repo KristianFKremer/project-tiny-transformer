@@ -4,8 +4,9 @@ Per-head ablation: rank attention heads by their causal effect on in-context lea
 For every (layer, head) the head is ablated (zero or mean) and k-shot exact-match accuracy and the
 teacher-forced log-probability of the correct answer (k = 0..5) are compared with the unablated model.
 Heads are ranked by the mean accuracy drop over k >= 1 (or the log-prob drop with --rank_by logprob), and
-the ranking is compared (Spearman) with the attention-weight induction scores: probe_induction_heads
-(task template) and the repeated-random-token induction / previous-token scores of src/evaluation/circuits.py.
+the ranking is compared (Spearman) with attention-weight scores: answer attention on real 3-shot task prompts
+(circuits.answer_attention; decoding only), probe_induction_heads (a single hand-built template prompt, kept for
+comparison) and the repeated-random-token induction / previous-token scores of src/evaluation/circuits.py.
 
     python scripts/ablate_heads.py --tasks mapping --configs tt-92k --seed 0 --mode mean
 
@@ -171,13 +172,21 @@ def main():
             random.seed(args.data_seed)
             attn_template = probe_induction_heads(model, task, device, per_head=True)
             hs = circuits.head_scores(model, seed=args.data_seed, device=device)
+            # Attention to the matching example's answer on real 3-shot task prompts (empty for tasks whose
+            # query key is not in the context, e.g. mapping)
+            random.seed(args.data_seed)
+            ans_items = SyntheticICLDataset(task=task, n_samples=args.n_samples, n_context=3, **dataset_kwargs).build_dataset(return_answer=True)
+            ans_att = circuits.answer_attention(model, ans_items, device=device)
+            has_ans = ans_att["n_items"] > 0
             causal = [r["accuracy_drop_mean_k1plus"] if args.rank_by == "accuracy" else r["logprob_drop_mean_k1plus"] for r in heads]
             flat = lambda a: [float(a[r["head"][0], r["head"][1]]) for r in heads]
             for r in heads:
                 l, h = r["head"]
                 r.update(induction_template=float(attn_template[l, h]), induction_repeated=float(hs["induction"][l, h]),
-                         prev_token=float(hs["prev_token"][l, h]))
+                         prev_token=float(hs["prev_token"][l, h]),
+                         answer_attention=float(ans_att["answer"][l, h]) if has_ans else None)
             attn_rank = sorted(heads, key=lambda r: -r["induction_template"])
+            ans_rank = sorted(heads, key=lambda r: -r["answer_attention"]) if has_ans else []
             report = {
                 "meta": build_run_meta(args.seed, configkey=configkey, task=task, flags=args, device=device, checkpoint=ckpt),
                 "seed": args.seed, "config": configkey, "task": task, "mode": args.mode, "rank_by": args.rank_by,
@@ -187,7 +196,10 @@ def main():
                 "heads": heads,
                 "ranking": ranking,
                 "ranking_by_attention": [r["head"] for r in attn_rank],
+                "ranking_by_answer_attention": [r["head"] for r in ans_rank] or None,
                 "attention_scores": {
+                    "answer_attention": ans_att["answer"].tolist() if has_ans else None,
+                    "answer_attention_n_items": ans_att["n_items"],
                     "induction_template": attn_template.tolist(),
                     "induction_repeated": hs["induction"].tolist(),
                     "prev_token": hs["prev_token"].tolist(),
@@ -196,6 +208,7 @@ def main():
                     "vs_induction_template": circuits.spearman(causal, flat(attn_template)),
                     "vs_induction_repeated": circuits.spearman(causal, flat(hs["induction"])),
                     "vs_prev_token": circuits.spearman(causal, flat(hs["prev_token"])),
+                    "vs_answer_attention": circuits.spearman(causal, flat(ans_att["answer"])) if has_ans else None,
                 },
             }
             path = os.path.join(out_dir, f"{task}_{configkey}_{args.mode}.json")
@@ -213,6 +226,9 @@ def main():
                       f"{r['induction_template']:>9.3f}  {r['induction_repeated']:>8.3f}  {r['prev_token']:>8.3f}")
             print(f"Spearman(causal, attention induction score) = {_fmt(report['spearman']['vs_induction_template'])}; "
                   f"top by attention: L{attn_rank[0]['head'][0]}H{attn_rank[0]['head'][1]}, top by ablation: L{ranking[0][0]}H{ranking[0][1]}")
+            if has_ans:
+                print(f"Spearman(causal, answer attention on task prompts) = {_fmt(report['spearman']['vs_answer_attention'])}; "
+                      f"top by answer attention: L{ans_rank[0]['head'][0]}H{ans_rank[0]['head'][1]} ({ans_rank[0]['answer_attention']:.2f})")
             if not args.no_plots:
                 plot_ablation(report, os.path.join(plot_dir, f"ablation_{task}_{configkey}_{args.mode}.png"))
 

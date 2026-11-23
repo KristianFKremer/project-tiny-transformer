@@ -9,9 +9,10 @@ ablate_heads.py, activation_patching.py, induction_circuit.py) and writes
     results/aggregate/{name}_interp.json / _interp.csv     one row per task/config/analysis/mode
 
 Per (task, config) and ablation mode, over seeds (mean / std / min / max / n, std with ddof=1):
-  ablation:  max k>=1 accuracy drop of the most causal head; the attention-weight induction rank of the
-             most causal head (1 = it is also the top induction head) and how often that happens;
-             Spearman(causal effect, attention induction score); unablated mean k>=1 accuracy.
+  ablation:  max k>=1 accuracy drop of the most causal head; its rank by the single-template attention
+             induction score (1 = it is also the top induction head) and how often that happens; the same
+             for answer attention on real task prompts (decoding); Spearman(causal effect, each score);
+             unablated mean k>=1 accuracy.
   patching:  best head's restored fraction of log p(clean answer); share of seeds where the
              clean/corrupt gap was too small for restored fractions to be meaningful.
   circuit:   max induction score; causal-check pass rate (ablating the previous-token head lowers
@@ -60,6 +61,7 @@ def ablation_scalars(rep):
     heads = {tuple(r["head"]): r for r in rep.get("heads", [])}
     ranking = [tuple(h) for h in rep.get("ranking", [])]
     by_attn = [tuple(h) for h in rep.get("ranking_by_attention", [])]
+    by_ans = [tuple(h) for h in (rep.get("ranking_by_answer_attention") or [])]
     top = ranking[0] if ranking else None
     shots = [k for k in rep.get("shots", []) if k >= 1]
     base = [rep["baseline"][str(k)]["accuracy"] for k in shots if str(k) in rep.get("baseline", {})]
@@ -70,6 +72,9 @@ def ablation_scalars(rep):
         "top_causal_induction_rank": (by_attn.index(top) + 1) if top in by_attn else None,
         "top_causal_is_top_induction": (by_attn[0] == top) if (top and by_attn) else None,
         "spearman_causal_vs_attention": (rep.get("spearman") or {}).get("vs_induction_template"),
+        "top_causal_answer_attention_rank": (by_ans.index(top) + 1) if top in by_ans else None,
+        "top_causal_is_top_answer_attention": (by_ans[0] == top) if (top and by_ans) else None,
+        "spearman_causal_vs_answer_attention": (rep.get("spearman") or {}).get("vs_answer_attention"),
         "baseline_accuracy_k1plus": float(np.mean(base)) if base else None,
     }
 
@@ -104,7 +109,7 @@ ANALYSES = {
     "patching": ("patching", "{task}_{config}.json", patching_scalars, (None,)),
     "circuit": ("circuit", "{task}_{config}_{mode}.json", circuit_scalars, MODES),
 }
-RATE_FIELDS = {"top_causal_is_top_induction", "gap_too_small", "has_circuit", "causal_check_passes"}
+RATE_FIELDS = {"top_causal_is_top_induction", "top_causal_is_top_answer_attention", "gap_too_small", "has_circuit", "causal_check_passes"}
 SKIP_FIELDS = {"top_causal_head", "best_patching_head"}
 
 
@@ -193,7 +198,9 @@ def main(argv=None):
         if r["analysis"] == "ablation":
             rate = r.get("top_causal_is_top_induction_rate")
             print(f"{head}  max acc drop {_fmt(r, 'max_accuracy_drop')} | top causal head's induction rank {_fmt(r, 'top_causal_induction_rank')}"
-                  f" | top causal = top induction {'n/a' if rate is None else f'{100 * rate:.0f}%'} | Spearman {_fmt(r, 'spearman_causal_vs_attention', 2)}")
+                  f" | top causal = top induction {'n/a' if rate is None else f'{100 * rate:.0f}%'} | Spearman {_fmt(r, 'spearman_causal_vs_attention', 2)}"
+                  + (f" | answer-attention rank {_fmt(r, 'top_causal_answer_attention_rank')}, Spearman {_fmt(r, 'spearman_causal_vs_answer_attention', 2)}"
+                     if r.get("top_causal_answer_attention_rank_mean") is not None else ""))
         elif r["analysis"] == "patching":
             print(f"{head}  best head restored {_fmt(r, 'best_head_restored')} | logp gap {_fmt(r, 'logprob_gap')}")
         else:

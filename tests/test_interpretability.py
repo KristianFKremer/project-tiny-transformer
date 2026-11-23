@@ -392,3 +392,71 @@ def test_load_run_model_roundtrip(tmp_path):
     assert path.endswith("model_latest.pt") and loaded.rope is not None
     with pytest.raises(FileNotFoundError):
         load_run_model("decoding", "tt-2k", 4, root=root)
+
+
+# --- Answer sources / answer attention ---
+
+def test_example_layout_and_classify_answer():
+    prompt = "L -> Z\nN -> C\nK -> X\nN -> "
+    lay = circuits.example_layout(prompt)
+    assert lay["examples"] == [("L", "Z"), ("N", "C"), ("K", "X")] and lay["query"] == "N" and lay["match"] == 1
+    for i, (l, r) in enumerate(lay["examples"]):
+        assert prompt[lay["lhs_pos"][i]] == l and prompt[lay["rhs_pos"][i]] == r
+    assert circuits.classify_answer(prompt, "C\n", "C") == ("correct", None)
+    assert circuits.classify_answer(prompt, "C\n", "X") == ("context", 2)
+    assert circuits.classify_answer(prompt, "C\n", "Q") == ("other", None)
+    # Query key not in the context (mapping-like): no match, so no answer attention
+    assert circuits.example_layout("12 -> 25\n3 -> 7\n5 -> ")["match"] is None
+    assert circuits.example_layout("no separator here") is None
+
+
+def test_answer_attention_matches_cache():
+    m = _model(depth=2, n_heads=2)
+    random.seed(0)
+    from src.dataset.synthetic_dataset import SyntheticICLDataset
+    items = SyntheticICLDataset(task="decoding", n_samples=5, n_context=3).build_dataset(return_answer=True)
+    res = circuits.answer_attention(m, items, batch_size=2)
+    assert res["n_items"] == 5 and res["answer"].shape == (2, 2) and res["key"].shape == (2, 2)
+    # Recompute by hand, one prompt at a time
+    ans = np.zeros((2, 2))
+    for it in items:
+        lay = circuits.example_layout(it["prompt"])
+        idx = torch.tensor([[m.stoi[c] for c in it["prompt"]]])
+        _, cache = m.run_with_cache(idx)
+        for l in range(2):
+            ans[l] += cache["attn"][l][0, :, -1, lay["rhs_pos"][lay["match"]]].numpy()
+    assert np.allclose(res["answer"], ans / 5, atol=1e-5)
+    assert ((res["answer"] >= 0) & (res["answer"] <= 1)).all()
+
+
+def test_answer_sources_study_and_aggregate(tmp_path):
+    import answer_sources
+    m = _model(depth=2, n_heads=2)
+    rep = answer_sources.study(m, "decoding", [1, 3], 6, 3, [1, 2, 4], 2, "mean", "cpu", data_seed=0, mean_samples=8)
+    for k in (1, 3):
+        b = rep["baseline"][k]
+        assert sum(b[s] for s in answer_sources.SOURCES) == pytest.approx(100.0) and b["n"] == 6
+        assert len(b["copied_example"]) == k
+    # 4 heads in total: at most 2 ablated together, and every draw ablates distinct heads
+    assert set(rep["joint"]) == {1, 2} and set(rep["random"]) == {1, 2}
+    assert rep["joint"][2]["heads"] == rep["top_heads"][:2]
+    assert all(len({tuple(h) for h in d["heads"]}) == 2 for d in rep["random"][2])
+    assert all(blk.attn.head_ablation == {} for blk in m.blocks)
+    rep = json.loads(json.dumps(rep))
+    src, heads = answer_sources.aggregate({("decoding", "tt-2k"): {0: rep, 1: rep}}, attn_shots=3)
+    assert [r["k_shot"] for r in src] == [1, 3] and src[1]["chance_context_copy"] == pytest.approx(100 / 3)
+    assert src[0]["correct_std"] == 0.0 and heads[0]["n_seeds"] == 2 and "top2_correct_mean" in heads[0]
+    answer_sources.plot_sources(src, "decoding", str(tmp_path / "p.png"))
+    assert (tmp_path / "p.png").exists()
+
+
+def test_aggregate_interp_answer_attention_fields():
+    import aggregate_interp
+    fake = {"heads": [{"head": [0, 0], "accuracy_drop_mean_k1plus": 5.0}], "ranking": [[0, 0], [1, 1]],
+            "ranking_by_attention": [[1, 1], [0, 0]], "ranking_by_answer_attention": [[0, 0], [1, 1]],
+            "spearman": {"vs_induction_template": -0.5, "vs_answer_attention": 0.7}, "shots": [1], "baseline": {"1": {"accuracy": 50.0}}}
+    sc = aggregate_interp.ablation_scalars(fake)
+    assert sc["top_causal_induction_rank"] == 2 and sc["top_causal_answer_attention_rank"] == 1
+    assert sc["top_causal_is_top_answer_attention"] is True and sc["spearman_causal_vs_answer_attention"] == 0.7
+    old = dict(fake, ranking_by_answer_attention=None)   # reports written before answer attention existed
+    assert aggregate_interp.ablation_scalars(old)["top_causal_answer_attention_rank"] is None
