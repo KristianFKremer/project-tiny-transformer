@@ -13,13 +13,13 @@ When does a transformer start to learn from its prompt, and which circuit does i
 |---|---|---|---|
 | 1 | At what size does ICL emerge, and is the jump real or an artefact of a thresholded metric? | k-shot exact match **and** log p(correct answer); per-seed thresholds, mean ± std | `scaling`, `aggregate_seeds.py` |
 | 2 | Is it size, width or depth? | Controlled sweeps varying one factor at a fixed LR | `width`, `depth` |
-| 3 | Which heads does the model *need* for ICL, and are they the induction heads? | Per-head ablation, activation patching, previous-token → induction circuit (K-composition) | `run_interpretability.py` |
+| 3 | Which heads does the model *need* for ICL, and are they the induction heads? | Answer sources, answer attention on task prompts, single and joint head ablation, activation patching, previous-token → induction circuit (K-composition) | `answer_sources.py`, `run_interpretability.py` |
 | 4 | When during training does ICL appear, and does it last? | Induction onset, phase change and transient ICL over ~40 log-spaced steps | `dynamics`, `plot_dynamics.py` |
 | 5 | Do the same results hold in a real pretrained model? | The same ablation on `attn-only-2l` / GPT-2 small via TransformerLens | `transformerlens_bridge.py` |
 
 ## 📈 Results
 
-> **Status (November 2026):** question 1 is answered for all three tasks: 9 configs (`tt-2k` ... `tt-3M`), 5 seeds (0-4), learning rate chosen on validation. Questions 2-5 are implemented and tested but not yet run at 5 seeds. Earlier single-seed runs (seed 1337) are not reported: they predate the multi-seed setup and the log-prob metrics.
+> **Status (November 2026):** question 1 is answered for all three tasks: 9 configs (`tt-2k` ... `tt-3M`), 5 seeds (0-4), learning rate chosen on validation (sections 1-5). Question 3 is answered for `decoding` on the same 45 runs (sections 6-7). Questions 2, 4 and 5 are implemented and tested but not yet run at 5 seeds. Earlier single-seed runs (seed 1337) are not reported: they predate the multi-seed setup and the log-prob metrics.
 
 **How to read the numbers.** Accuracy is exact match on 100 prompts per k (k = 0..5 in-context examples), drawn with the same evaluation seed for every run, so the spread across seeds comes from training only. A **threshold** is the parameter count at which a seed first reaches 50% accuracy (log-interpolated between neighbouring configs), reported as mean ± std over the 5 seeds. Every run trains its full step budget (10k steps up to `tt-141k`, 15k for `tt-808k`, 20k for `tt-3M`, batch 32) and is evaluated at its final checkpoint.
 
@@ -93,12 +93,55 @@ The `scaling_lr_probe` sweep trains every LR for 3,000 steps, picks the best on 
 
 Close to a threshold the 5 seeds split into "learned" and "did not learn" rather than spreading evenly. Examples: decoding 3-shot is 21-94% for `tt-92k` and 44-99% for `tt-141k`, and addition 3-shot is 29-92% for `tt-5k`. With 1-3 seeds, a threshold in this range can move by a full config. All thresholds above are therefore reported per seed with their std, and the per-seed values are in `results/aggregate/*_thresholds.csv` (min, max and the count of seeds that never reach 50%).
 
+### 6. Below the ICL threshold, models copy an answer from the context but not the right one
+
+Every greedy `decoding` answer was sorted into three bins: the **correct** answer, **another example's answer** (a letter copied from the context, but from the wrong line), or **not in the context**. 300 prompts per k, at the LR chosen in section 2, mean ± std over 5 seeds:
+
+| `decoding` 3-shot, % of answers | tt-9k | tt-14k | tt-26k | tt-92k | tt-141k | tt-808k | tt-3M |
+|---|---|---|---|---|---|---|---|
+| correct | 31 ± 4 | 33 ± 4 | 40 ± 14 | 52 ± 25 | 80 ± 24 | 100 | 100 |
+| another example's answer | 58 ± 5 | 67 ± 4 | 60 ± 14 | 48 ± 25 | 20 ± 24 | 0 | 0 |
+| not in the context | 11 ± 6 | 0 | 0 | 0 | 0 | 0 | 0 |
+
+![Where the greedy decoding answer comes from, 2/3/5-shot, mean over 5 seeds](results/plots/aggregate/scaling_lr_probe_answer_sources_decoding.png)
+
+- **From `tt-14k` up, every answer is a letter from the context.** Below the threshold the model picks among the in-context answers without using the key. Its accuracy is therefore 1/k: 33% at 3-shot and 19% at 5-shot for `tt-14k`. This is also why 1-shot (one answer to copy) is solved from `tt-5k` on (section 2).
+- **The multi-shot threshold is the step from copying to key matching.** Copying is in place by `tt-14k`. Matching the query key to the right example appears between `tt-26k` and `tt-808k`.
+- **The split between seeds in section 5 is the same step.** `tt-92k` seeds 1 and 2 match keys (3-shot 89% and 67%), seeds 0, 3 and 4 copy (34-36%, i.e. 1/3). `tt-141k`: seeds 1, 3 and 4 match (95-97%), seeds 0 and 2 are in between (44% and 68%).
+- **Which wrong example gets copied depends on the seed.** `tt-9k` spreads its wrong copies over all three positions (20-53% each). Some seeds almost always copy the last example: `tt-26k` seed 1 for 99% of its wrong copies, `tt-14k` seed 2 for 85%. That amounts to a "repeat the latest answer" rule, which is also right 1/k of the time.
+
+### 7. No generic induction heads; the lookup is spread over more heads as models grow
+
+**No classic induction heads at any size.** On repeated random tokens (the standard test, Olsson et al. 2022), the best head of every model scores 0.03-0.05, the level of uniform attention. The previous-token → induction causal check of `induction_circuit.py` passes in 0 of 45 runs. The models never see repeated random tokens during training. Their lookup only works inside the task's `X -> Y` format.
+
+**Answer attention on real prompts.** For every head: the mean attention from the position where the answer is predicted to the correct answer in the context, on 300 real 3-shot prompts. Then the top-n heads by this score were mean-ablated **together**, against n random heads (3 draws) as the control. 3-shot accuracy %, mean over 5 seeds:
+
+| `decoding` | max answer attention | heads > 0.5 | intact | top 4 ablated | 4 random | top 8 ablated | 8 random |
+|---|---|---|---|---|---|---|---|
+| `tt-9k` (12 heads) | 0.23 | 0 | 31 | 5 | 27 | - | - |
+| `tt-14k` (12) | 0.24 | 0 | 33 | 17 | 27 | - | - |
+| `tt-26k` (12) | 0.27 | 0 | 40 | 32 | 30 | - | - |
+| `tt-92k` (24) | 0.38 | 0.8 (0-3) | 52 | 31 | 34 | 26 | 25 |
+| `tt-141k` (32) | 0.62 | 3.2 (0-5) | 80 | 42 | 55 | 24 | 36 |
+| `tt-808k` (64) | 0.97 | 11.6 (7-16) | 100 | 98 | 83 | 59 | 74 |
+| `tt-3M` (64) | 0.97 | 18.2 (14-22) | 100 | 100 | 96 | 95 | 77 |
+
+The answer sources under ablation show what each group of heads does:
+- **Copying models (`tt-9k`, `tt-14k`):** no head attends strongly to the answer. Ablating the 4 heads that attend most stops the copying: for `tt-9k`, 61-90% of answers are then no longer in the context (seeds 0, 2, 3, 4: 85-90%). With 4 random heads ablated it is 8-24% (one draw of seed 1: 73%).
+- **Key-matching seeds of `tt-92k` / `tt-141k`:** 1-5 heads attend to the answer with more than 50% of their weight. Ablating the top 4 sends the model back to copying: `tt-92k` seed 1 drops from 89% to 32% correct, with 65% of answers now from the wrong example; `tt-141k` seed 1 from 97% to 45%.
+- **`tt-808k` / `tt-3M`:** 7-22 heads put ~97% of their attention on the answer. Ablating the top 4 together costs at most 9 points (`tt-808k` seed 3), so these heads back each other up. Even 8 at once leave `tt-3M` at 95% (8 random heads: 77%). `tt-808k` varies by seed: removing its top 8 leaves 97% for seed 4 and 0% for seed 3.
+
+**Single-head ablation misses this.** Removing one head at a time finds the head with the largest drop, but in the large models that head attends to the answer least. It ranks 41st (`tt-808k`) and 56th (`tt-3M`) of 64 heads by answer attention (Spearman -0.5 across heads). In `tt-808k` seeds 2 and 3 ablating one head (L3H3) drops 1- to 5-shot accuracy from ~100% to 0-2%, although it puts only 8-13% of its attention on the answer. Such heads are needed for something other than fetching the answer; what they do is open. Activation patching agrees: the best single head restores 71% of the clean log p in `tt-5k` but only 12% in `tt-3M`.
+
+Method note: `ablate_heads.py` first compared heads with an attention score from a single hand-built prompt (`A -> B / X -> Y / A -> `). That score is kept in the reports for comparison, but the answer attention above is measured on real task prompts and replaces it in the summaries.
+
 ### Open questions and limitations
 - **Step budget.** The 3/5-shot thresholds hold *at this budget*. Below `tt-26k`, decoding 3-shot levels off by 6-8k steps at any LR. Mid-size configs may still gain with longer training, and a 5-seed check at a longer budget is planned.
 - **Size vs depth.** The `tt-*` ladder changes depth, width and heads together, so questions 1 and 2 are not yet separated; the `width` / `depth` sweeps do that.
-- **Not yet run at 5 seeds:** causal interpretability (Q3), training dynamics (Q4), the TransformerLens bridge (Q5).
+- **Not yet run at 5 seeds:** training dynamics (Q4), the TransformerLens bridge (Q5), and the interpretability of `mapping` and `addition` (Q3 covers `decoding` only).
+- **Open in Q3:** what the heads with a large single-ablation effect but little answer attention do (section 7), and when during training copying and key matching appear (Q4 on `decoding`).
 
-**Provenance.** LR-finder baseline: commit `b6c1723` (`results/aggregate/scaling_*`). Full LR grid: `4d56b3d` (`scaling_lr_*`). LR probe: `dea15ef`, `1ad9bf9`, `970068f` (`scaling_lr_probe_*`). Every result JSON records the commit it was produced with in its `meta` block.
+**Provenance.** LR-finder baseline: commit `b6c1723` (`results/aggregate/scaling_*`). Full LR grid: `4d56b3d` (`scaling_lr_*`). LR probe: `dea15ef`, `1ad9bf9`, `970068f` (`scaling_lr_probe_*`). Interpretability (sections 6-7): patching and circuit reports at `130ce46`, answer sources and ablation at `c1aafdf` (`results/seed{N}/interpretability/`, `results/aggregate/scaling_lr_probe_{answer_sources,answer_heads,interp}.*`). Every result JSON records the commit it was produced with in its `meta` block.
 
 ## 🚀 Quick Start
 
@@ -198,13 +241,16 @@ The attention-weight induction score (`probe_induction_heads`) says where a head
 python scripts/ablate_heads.py --tasks decoding --configs tt-92k --seed 0 --mode mean   # per-head ablation
 python scripts/activation_patching.py --tasks decoding --configs tt-92k --seed 0       # clean -> corrupted patching
 python scripts/induction_circuit.py --tasks decoding --configs tt-92k --seed 0         # prev-token -> induction circuit
-python scripts/run_interpretability.py --sweep scaling                                 # all three, every run of a sweep
+python scripts/answer_sources.py --tasks decoding --configs tt-92k --seeds 0          # answer sources, answer attention, joint ablation
+python scripts/answer_sources.py --tasks decoding --selected_from scaling_lr_probe --seeds 0 1 2 3 4   # the chosen-LR runs (Results 6-7)
+python scripts/run_interpretability.py --sweep scaling                                 # ablation, patching, circuit: every run of a sweep
 python scripts/aggregate_interp.py --sweep scaling                                     # cross-seed summary (run by the line above)
 ```
 - **Hooks** (`src/model/tiny_transformer.py`): each `TinySelfAttention` can zero- or mean-ablate, read and overwrite single heads' outputs (before the output projection). `with model.ablate_heads({(layer, head): 'zero'}): ...`, `model.compute_head_means(reference_batch)` (needed for `'mean'`), `model.run_with_cache(idx)` (per-head outputs, residual streams, attention), `model.patch_heads(...)`, `model.patch_resid(...)`. With no hook set the forward pass is bit-identical and checkpoints are unchanged.
-- **Ablation** (`results/seed{N}/interpretability/ablation/`): k-shot (k = 0..5) exact-match and log p(answer) drop per ablated head. Heads are ranked by the mean accuracy drop over k >= 1 (`--rank_by logprob` for the log-prob drop) and compared (Spearman) with the attention-weight scores.
+- **Answer sources** (`results/seed{N}/interpretability/answer_sources/`, `scripts/answer_sources.py`): greedy k-shot answers sorted into correct / another in-context example's answer / not in the context; per head, the attention from the answer position to the matching example's answer and key on real prompts (`circuits.answer_attention`); the top-n heads by that score ablated together (`--joint_n`, default 1 2 4 8) against `--n_random` random draws, with the answer sources measured again. Cross-seed summary: `results/aggregate/{name}_answer_sources.csv` (per config and k), `{name}_answer_heads.csv` (attention and joint ablation), plot `results/plots/aggregate/{name}_answer_sources_{task}.png`.
+- **Ablation** (`results/seed{N}/interpretability/ablation/`): k-shot (k = 0..5) exact-match and log p(answer) drop per ablated head. Heads are ranked by the mean accuracy drop over k >= 1 (`--rank_by logprob` for the log-prob drop) and compared (Spearman) with the attention-weight scores: answer attention on real 3-shot prompts (decoding), the single-template score `probe_induction_heads` (kept for comparison), and the repeated-random-token induction and previous-token scores.
 - **Activation patching** (`.../patching/`): corrupted prompts keep the query and the length but change the in-context answers. For decoding, the matching example gets a different letter; for mapping, the examples follow a different rule `a'x + b'`. Clean per-head outputs and residual streams are patched into the corrupted run one at a time; we report `(logp_patched - logp_corrupt) / (logp_clean - logp_corrupt)` per layer x head and per residual site x position.
-- **Across seeds** (`results/aggregate/{sweep}_interp.json|csv`, `scripts/aggregate_interp.py`): per config/task/mode, the most causal head's accuracy drop and its attention-weight induction rank as mean ± std, how often the most causal head is also the top induction head, Spearman(causal, attention), the best patched head's restored fraction, and the circuit causal-check pass rate.
+- **Across seeds** (`results/aggregate/{sweep}_interp.json|csv`, `scripts/aggregate_interp.py`): per config/task/mode, the most causal head's accuracy drop and its rank by the template induction score and by answer attention as mean ± std, how often the most causal head is also the top induction head, Spearman(causal, attention), the best patched head's restored fraction, and the circuit causal-check pass rate.
 - **Circuit** (`.../circuit/`, `src/evaluation/circuits.py`): previous-token scores, induction scores on repeated random tokens, and K-composition between earlier heads' OV and later heads' QK (Elhage et al. 2021) against a random-matrix baseline. With RoPE the score is averaged over relative offsets; see the docstring for this caveat. The causal check ablates the top previous-token head and requires the top induction head's induction score to drop.
 
 ### Training dynamics (phase change, transient ICL)
@@ -237,6 +283,7 @@ python scripts/transformerlens_bridge.py --all_heads --compare_with results/seed
 | `scripts/aggregate_seeds.py` | Mean ± std across seeds and per-seed emergence thresholds, with plots | `python scripts/aggregate_seeds.py --sweep width` |
 | `scripts/aggregate_interp.py` | Ablation / patching / circuit reports summarised across seeds | `python scripts/aggregate_interp.py --sweep scaling` |
 | `scripts/package_checkpoints.py` | Zip final checkpoints with a sha256 manifest; upload to GitHub Releases / HF | `python scripts/package_checkpoints.py --tag scaling-v1` |
+| `scripts/answer_sources.py` | Answer sources (correct / copied from another example / other), answer attention, joint ablation of the answer heads | `python scripts/answer_sources.py --tasks decoding --selected_from scaling_lr_probe --seeds 0 1 2 3 4` |
 | `scripts/ablate_heads.py` | Per-head zero/mean ablation, ranked by k-shot accuracy drop | `python scripts/ablate_heads.py --tasks decoding --configs tt-92k --seed 0 --mode mean` |
 | `scripts/activation_patching.py` | Clean -> corrupted patching per head and per residual site | `python scripts/activation_patching.py --tasks decoding --configs tt-92k --seed 0` |
 | `scripts/induction_circuit.py` | Previous-token -> induction circuit: scores, K-composition, causal check | `python scripts/induction_circuit.py --tasks decoding --configs tt-92k --seed 0` |
