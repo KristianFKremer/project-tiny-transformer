@@ -44,7 +44,7 @@ from src.evaluation import circuits
 from src.configs.model_configs import lr_configkey
 from src.runs import RESULTS_ROOT, interp_dir, load_run_model, build_run_meta
 from src.utils import set_seed
-from aggregate_seeds import summarize, write_csv, config_info
+from aggregate_seeds import summarize, write_csv, config_info, selected_lr_configs
 
 SOURCES = circuits.ANSWER_SOURCES
 
@@ -67,16 +67,8 @@ def predict(model, items, device, batch_size=100):
 
 def answer_sources(items, predictions):
     """{"correct"/"context"/"other": % of items, "copied_example": counts per example index of context answers, "n"}."""
-    counts = dict.fromkeys(SOURCES, 0)
-    k = max((len((circuits.example_layout(it['prompt']) or {"examples": []})["examples"]) for it in items), default=0)
-    copied = [0] * k
-    for it, p in zip(items, predictions):
-        src, idx = circuits.classify_answer(it['prompt'], it['answer'], p)
-        counts[src] += 1
-        if idx is not None:
-            copied[idx] += 1
-    n = len(items)
-    return {**{s: 100.0 * counts[s] / n if n else None for s in SOURCES}, "copied_example": copied, "n": n}
+    f = circuits.source_fractions(items, predictions)
+    return {**{s: None if f[s] is None else 100.0 * f[s] for s in SOURCES}, "copied_example": f["copied_example"], "n": f["n"]}
 
 
 def sources_by_k(model, eval_sets, device):
@@ -120,13 +112,6 @@ def study(model, task, shots, n_samples, attn_shots, joint_n, n_random, mode, de
 
 
 # --- Across seeds ---
-
-def selected_configs(sweep, task, results_root=RESULTS_ROOT):
-    """LR-grid config names chosen for a task in {sweep}_lr_selection.csv, in file order."""
-    with open(os.path.join(results_root, "aggregate", f"{sweep}_lr_selection.csv")) as f:
-        rows = [r for r in csv.DictReader(f) if r["task"] == task and r["selected"] == "True"]
-    return [lr_configkey(r["config"], float(r["lr"])) for r in rows]
-
 
 def aggregate(reports, attn_shots):
     """reports: {(task, config): {seed: report}} -> (source rows per task/config/k, head rows per task/config)."""
@@ -217,7 +202,7 @@ def main(argv=None):
     args = p.parse_args(argv)
     device = "cuda" if torch.cuda.is_available() else "cpu"
     name = args.name or args.selected_from or "custom"
-    configs = {t: (args.configs or selected_configs(args.selected_from, t, args.results_root)) for t in args.tasks}
+    configs = {t: (args.configs or selected_lr_configs(args.selected_from, t, args.results_root)) for t in args.tasks}
 
     reports = {}
     for task in args.tasks:

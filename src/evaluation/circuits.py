@@ -509,6 +509,24 @@ def classify_answer(prompt, answer, prediction):
     return "other", None
 
 
+def source_fractions(items, predictions):
+    """
+    Fractions of items whose prediction is "correct" / "context" (another example's answer) / "other"
+    (see classify_answer), plus "copied_example": per in-context example index, how many "context"
+    answers came from it. None fractions for no items.
+    """
+    counts = dict.fromkeys(ANSWER_SOURCES, 0)
+    k = max((len((example_layout(it['prompt']) or {"examples": []})["examples"]) for it in items), default=0)
+    copied = [0] * k
+    for it, p in zip(items, predictions):
+        src, idx = classify_answer(it['prompt'], it['answer'], p)
+        counts[src] += 1
+        if idx is not None:
+            copied[idx] += 1
+    n = len(items)
+    return {**{s: counts[s] / n if n else None for s in ANSWER_SOURCES}, "copied_example": copied, "n": n}
+
+
 @torch.no_grad()
 def answer_attention(model, items, device='cpu', batch_size=64):
     """
@@ -549,19 +567,25 @@ def log_spaced_steps(total, n_points=30, include_zero=True):
     return ([0] if include_zero else []) + [p for p in pts if p > 0]
 
 
-def make_dynamics_fn(task, n_samples=50, shots=SHOTS, n_batch=16, half_len=None, seed=0, device='cpu', **dataset_kwargs):
+def make_dynamics_fn(task, n_samples=50, shots=SHOTS, n_batch=16, half_len=None, seed=0, device='cpu', attn_shots=3, **dataset_kwargs):
     """
     Callback for TinyTransformer.fit(dynamics_fn=...). Fixed k-shot evaluation sets (k in shots) and fixed
     random-token batches are built once, inside preserved_rng(), so logging dynamics does not change the
     training run's random stream. Each call returns
         {"induction_score", "prev_token_score" (max over heads), "induction_scores", "prev_token_scores" ([L][H]),
-         "icl": {k: {"accuracy", "answer_logprob", "token_logprob"}}, "icl_accuracy_mean": mean over k >= 1}.
+         "icl": {k: {"accuracy", "answer_logprob", "token_logprob", "sources"}}, "icl_accuracy_mean": mean over k >= 1,
+         "answer_attention", "answer_attention_heads" ([L][H])}.
+    "sources" are the source_fractions of the greedy answers (correct / copied from another example / other).
+    The answer attention (see answer_attention) is measured on a fixed set of attn_shots-shot prompts (None
+    for tasks whose query key is not in the context); attn_shots=None turns it off.
     """
     from src.dataset.synthetic_dataset import SyntheticICLDataset
     with preserved_rng():
         random.seed(seed)
         eval_sets = {k: SyntheticICLDataset(task=task, n_samples=n_samples, n_context=k, **dataset_kwargs).build_dataset(return_answer=True)
                      for k in shots}
+        attn_items = (SyntheticICLDataset(task=task, n_samples=n_samples, n_context=attn_shots, **dataset_kwargs).build_dataset(return_answer=True)
+                      if attn_shots else [])
     state = {}
 
     def fn(model, step):
@@ -577,15 +601,23 @@ def make_dynamics_fn(task, n_samples=50, shots=SHOTS, n_batch=16, half_len=None,
         ind = induction_scores(model, state["rep"], half_len=state["half_len"], device=device)
         icl = {}
         for k, ds in eval_sets.items():
-            r = model.quick_icl_eval(task, model.stoi, model.itos, device=device, dataset=ds, max_len=model.max_len, return_logprob=True)
+            r = model.quick_icl_eval(task, model.stoi, model.itos, device=device, dataset=ds, max_len=model.max_len,
+                                     return_logprob=True, return_predictions=True)
+            preds = r.pop("predictions")
             icl[str(k)] = {key: round(float(v), 5) for key, v in r.items()}
+            src = source_fractions(ds, preds)
+            icl[str(k)]["sources"] = {**{s: None if src[s] is None else round(src[s], 5) for s in ANSWER_SOURCES},
+                                      "copied_example": src["copied_example"]}
         model.eval()
+        att = answer_attention(model, attn_items, device=device) if attn_items else {"n_items": 0}
         ks = [k for k in icl if int(k) >= 1]
         return {
             "induction_score": float(ind.max()), "prev_token_score": float(prev.max()),
             "induction_scores": np.round(ind, 5).tolist(), "prev_token_scores": np.round(prev, 5).tolist(),
             "icl": icl,
             "icl_accuracy_mean": float(np.mean([icl[k]["accuracy"] for k in ks])) if ks else None,
+            "answer_attention": float(att["answer"].max()) if att["n_items"] else None,
+            "answer_attention_heads": np.round(att["answer"], 5).tolist() if att["n_items"] else None,
         }
     return fn
 
@@ -624,6 +656,13 @@ def onset_step(steps, values, frac=0.5, min_rise=0.05):
         return None
     thresh = lo + frac * (hi - lo)
     return float(steps[np.argmax(values >= thresh)])
+
+
+def first_crossing(steps, values, threshold):
+    """First step at which values reach threshold (absolute), None if they never do. NaNs are skipped."""
+    steps, values = np.asarray(steps, dtype=float), np.asarray(values, dtype=float)
+    hit = np.nonzero(~np.isnan(values) & (values >= threshold))[0]
+    return float(steps[hit[0]]) if len(hit) else None
 
 
 # --- Stats ---

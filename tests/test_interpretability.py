@@ -290,6 +290,31 @@ def test_fit_dynamics_logging_does_not_change_training(tmp_path):
     assert set(recs[0]["icl"]) == {"0", "2"} and "accuracy" in recs[0]["icl"]["2"]
     assert np.asarray(recs[-1]["induction_scores"]).shape == (2, 2)
     assert sorted(os.listdir(tmp_path / "ckpt" / "dynamics")) == sorted(f"model-step-{s}.pt" for s in (0, 2, 5, 8))
+    src = recs[-1]["icl"]["2"]["sources"]
+    assert sum(src[k] for k in circuits.ANSWER_SOURCES) == pytest.approx(1.0) and len(src["copied_example"]) == 2
+    assert np.asarray(recs[-1]["answer_attention_heads"]).shape == (2, 2)
+    assert recs[-1]["answer_attention"] == pytest.approx(np.max(recs[-1]["answer_attention_heads"]), abs=1e-5)
+
+
+def test_source_fractions_and_first_crossing():
+    items = [{"prompt": "ab -> X\ncd -> Y\nab -> ", "answer": "X"}] * 4
+    f = circuits.source_fractions(items, ["X", "Y", "Y", "Q"])
+    assert (f["correct"], f["context"], f["other"]) == (0.25, 0.5, 0.25)
+    assert f["copied_example"] == [0, 2] and f["n"] == 4
+    assert circuits.source_fractions([], [])["correct"] is None
+    assert circuits.first_crossing([0, 10, 20], [0.1, float("nan"), 0.6], 0.5) == 20
+    assert circuits.first_crossing([0, 10], [0.1, 0.2], 0.5) is None
+
+
+def test_quick_icl_eval_predictions_match_accuracy():
+    from src.dataset.synthetic_dataset import SyntheticICLDataset
+    m = _model(dim=8, depth=2, n_heads=2)
+    random.seed(0)
+    ds = SyntheticICLDataset(task="decoding", n_samples=6, n_context=2).build_dataset(return_answer=True)
+    r = m.quick_icl_eval("decoding", m.stoi, m.itos, dataset=ds, return_logprob=True, return_predictions=True)
+    assert len(r["predictions"]) == 6 and set(r) == {"accuracy", "answer_logprob", "token_logprob", "predictions"}
+    assert r["accuracy"] == sum(p == it["answer"].strip() for p, it in zip(r["predictions"], ds)) / 6
+    assert m.quick_icl_eval("decoding", m.stoi, m.itos, dataset=ds) == r["accuracy"]
 
 
 # --- Scripts (core functions on a tiny untrained model) ---
@@ -369,11 +394,53 @@ def test_plot_dynamics_summary(tmp_path):
     assert os.path.exists(tmp_path / "p.png")
 
 
+def test_plot_dynamics_answer_source_onsets(tmp_path):
+    import plot_dynamics
+    from src.runs import dynamics_log_path
+    root = str(tmp_path / "results")
+    steps = [0, 100, 200, 300]
+    # seed 0: copies from step 100, matches keys from step 300; seed 1: copies from step 200, never matches
+    other = {0: [1.0, 0.2, 0.0, 0.0], 1: [1.0, 0.9, 0.1, 0.0]}
+    correct = {0: [0.0, 0.3, 0.33, 0.9], 1: [0.0, 0.03, 0.3, 0.33]}
+    for seed in (0, 1):
+        recs = []
+        for i, s in enumerate(steps):
+            srcs = {"correct": correct[seed][i], "other": other[seed][i], "context": 1 - correct[seed][i] - other[seed][i], "copied_example": [0, 0, 0]}
+            recs.append({"step": s, "induction_score": 0.05, "prev_token_score": 0.3, "icl_accuracy_mean": correct[seed][i],
+                         "answer_attention": 0.9 * correct[seed][i],
+                         "icl": {str(k): {"accuracy": correct[seed][i], "answer_logprob": -1.0, "sources": srcs} for k in (2, 3)}})
+        path = dynamics_log_path("decoding", "tt-92k-lr3e-3", seed, root=root)
+        os.makedirs(os.path.dirname(path))
+        with open(path, "w") as f:
+            json.dump({"meta": {}, "records": recs, "complete": True}, f)
+    per_seed = {s: plot_dynamics.series(plot_dynamics.load_dynamics("decoding", "tt-92k-lr3e-3", s, root=root), [2, 3]) for s in (0, 1)}
+    summ = plot_dynamics.summarize(per_seed, [2, 3], tolerance=0.1, min_peak=None)
+    on0, on1 = summ["seeds"]["0"]["onsets"], summ["seeds"]["1"]["onsets"]
+    assert on0["copy"]["3"] == 100 and on0["match"]["3"] == 300 and on0["answer_attention"] == 300
+    assert on1["copy"]["3"] == 200 and on1["match"]["3"] is None and on1["answer_attention"] is None
+    assert "2" in on0["copy"] and "2" not in on0["match"]          # copying alone reaches 50% at k = 2
+    assert summ["onset_steps"]["copy"]["3"] == {"mean": 150.0, "std": pytest.approx(70.71, abs=0.01), "n": 2}
+    assert summ["onset_steps"]["match"]["3"]["n"] == 1
+    assert on1["final_sources"]["3"] == {"correct": 0.33, "context": pytest.approx(0.67), "other": 0.0}
+    plot_dynamics.plot_one("decoding", "tt-92k-lr3e-3", per_seed, [2, 3], summ, str(tmp_path / "p.png"))
+    assert os.path.exists(tmp_path / "p.png")
+
+
 def test_dynamics_sweep_registered():
     import run_sweep
     assert "--log_dynamics" in run_sweep.SWEEPS["dynamics"]["train_args"]
     plan = run_sweep.build_plan("dynamics", configs=["tt-2k"], tasks=["mapping"], seeds=[0], checkpoint_root="/nonexistent/checkpoints")
     assert len(plan) == 1 and not plan[0].done
+
+
+def test_dynamics_lr_sweep_uses_the_chosen_lrs():
+    import run_sweep
+    from aggregate_seeds import selected_lr_configs
+    spec = run_sweep.SWEEPS["dynamics_lr"]
+    assert spec["configs"] == selected_lr_configs("scaling_lr_probe", "decoding", os.path.join(REPO_ROOT, "results"))
+    assert len(spec["configs"]) == 9 and all("-lr" in c for c in spec["configs"])
+    assert spec["tasks"] == ["decoding"] and "--log_dynamics" in spec["train_args"] and "--no_eval" in spec["train_args"]
+    assert selected_lr_configs("no_such_sweep", "decoding") == []
 
 
 def test_load_run_model_roundtrip(tmp_path):

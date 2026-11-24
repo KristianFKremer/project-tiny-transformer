@@ -48,7 +48,7 @@ from dataclasses import dataclass, asdict
 from src.runs import CHECKPOINT_ROOT, RESULTS_ROOT, is_run_complete, is_dynamics_complete, is_run_evaluated, build_run_meta
 from src.configs.model_configs import (WIDTH_SWEEP_CONFIGS, DEPTH_SWEEP_CONFIGS, SCALING_LR_GRID, SCALING_LR_EXTRA,
                                        SCALING_LR_PROBE_GRID, SCALING_LR_PROBE_EXTRA, lr_configkey, split_lr_configkey)
-from aggregate_seeds import validation_at, rank_lrs
+from aggregate_seeds import validation_at, rank_lrs, selected_lr_configs
 
 SCALING_CONFIGS = ['tt-2k', 'tt-5k', 'tt-9k', 'tt-14k', 'tt-26k', 'tt-92k', 'tt-141k', 'tt-808k', 'tt-3M']
 
@@ -107,6 +107,18 @@ SWEEPS = {
         "seeds": [0, 1, 2, 3, 4],
         "train_args": ["--log_dynamics"],
         "complete": "dynamics",
+    },
+    # The decoding runs of scaling_lr_probe at their chosen LR, retrained from step 0 with dynamics logged
+    # every 500 steps plus the log-spaced steps: answer sources (copying vs key matching) and answer
+    # attention over training. --no_eval: the retrained run is the same run, its evaluation is already done.
+    "dynamics_lr": {
+        "description": "Training dynamics incl. answer sources and answer attention for the decoding runs at the LR scaling_lr_probe chose.",
+        "configs": selected_lr_configs("scaling_lr_probe", "decoding", os.path.join(REPO_ROOT, RESULTS_ROOT)),
+        "tasks": ['decoding'],
+        "seeds": [0, 1, 2, 3, 4],
+        "train_args": ["--log_dynamics", "--dynamics_interval", "500", "--dynamics_samples", "100", "--no_eval"],
+        "complete": "dynamics",
+        "aggregate": False,
     },
 }
 
@@ -311,18 +323,20 @@ def main():
             subprocess.run([args.python, "scripts/plot_global_scaling.py", "--seed", str(seed)], cwd=REPO_ROOT, env=env)
 
     # Mean ± spread across seeds, emergence thresholds and error-bar plots for the whole sweep
-    agg_cmd = [args.python, "scripts/aggregate_seeds.py", "--sweep", args.sweep]
-    for flag, val in (("--configs", args.configs), ("--tasks", args.tasks), ("--seeds", args.seeds)):
-        if val:
-            agg_cmd += [flag, *map(str, val)]
-    if args.no_plots or "--no_viz" in passthrough:
-        agg_cmd.append("--no_plots")
-    print(f"\n--- Aggregating seeds ---\n$ {shlex.join(agg_cmd)}", flush=True)
-    subprocess.run(agg_cmd, cwd=REPO_ROOT, env=env)
+    if spec.get("aggregate", True):
+        agg_cmd = [args.python, "scripts/aggregate_seeds.py", "--sweep", args.sweep]
+        for flag, val in (("--configs", args.configs), ("--tasks", args.tasks), ("--seeds", args.seeds)):
+            if val:
+                agg_cmd += [flag, *map(str, val)]
+        if args.no_plots or "--no_viz" in passthrough:
+            agg_cmd.append("--no_plots")
+        print(f"\n--- Aggregating seeds ---\n$ {shlex.join(agg_cmd)}", flush=True)
+        subprocess.run(agg_cmd, cwd=REPO_ROOT, env=env)
 
     if "--log_dynamics" in train_args:
         # Dynamics over steps, mean ± std across seeds, phase-change onset and transient-ICL flags
-        dyn_cmd = [args.python, "scripts/plot_dynamics.py", "--name", f"dynamics_{args.sweep}",
+        dyn_name = args.sweep if args.sweep.startswith("dynamics") else f"dynamics_{args.sweep}"
+        dyn_cmd = [args.python, "scripts/plot_dynamics.py", "--name", dyn_name,
                    "--configs", *(args.configs or spec["configs"]), "--tasks", *(args.tasks or spec["tasks"]),
                    "--seeds", *map(str, args.seeds if args.seeds is not None else spec["seeds"])]
         if args.no_plots or "--no_viz" in passthrough:

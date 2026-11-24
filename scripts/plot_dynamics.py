@@ -4,7 +4,11 @@ k-shot ICL accuracy and log p(answer) (k = 0..5), and the max induction / previo
 
 Also locates the phase change (step where the induction score / ICL accuracy reach half their rise) and flags
 transient ICL (Singh et al. 2023): ICL accuracy peaks and later declines by more than --tolerance while
-training continues - per seed and on the seed mean.
+training continues - per seed and on the seed mean. Logs with answer sources (correct / another example's
+answer / not in the context, see circuits.source_fractions) get a fourth panel and onset steps per k >= 2:
+copying (half the answers come from the context) and, for k >= 3, key matching (accuracy >= 50%, above
+the 1/k that copying alone gives), plus the step at which a head first puts half its attention on the answer
+(results/aggregate/{name}_onsets.csv).
 
     python scripts/plot_dynamics.py --tasks decoding --configs tt-9k tt-14k --seeds 0 1 2 3 4
 
@@ -17,6 +21,7 @@ import sys
 sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), '..')))
 
 import argparse
+import csv
 import glob
 import json
 import warnings
@@ -26,7 +31,7 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
-from src.evaluation.circuits import detect_transient, onset_step, SHOTS
+from src.evaluation.circuits import detect_transient, onset_step, first_crossing, SHOTS, ANSWER_SOURCES
 from src.plots.interp_plots import SHOT_COLORS, SHOT_MARKERS, INK, MUTED, save
 from src.runs import RESULTS_ROOT, dynamics_log_path, parse_seed_tag, build_run_meta
 
@@ -48,9 +53,12 @@ def series(recs, shots):
         "prev_token_score": [r.get("prev_token_score") for r in recs],
         "icl_accuracy_mean": [r.get("icl_accuracy_mean") for r in recs],
     }
+    out["answer_attention"] = [r.get("answer_attention") for r in recs]
     for k in shots:
         out[f"acc_{k}"] = [r.get("icl", {}).get(str(k), {}).get("accuracy") for r in recs]
         out[f"logprob_{k}"] = [r.get("icl", {}).get(str(k), {}).get("answer_logprob") for r in recs]
+        for src in ANSWER_SOURCES:   # logs written before the answer sources were added have none
+            out[f"src_{k}_{src}"] = [(r.get("icl", {}).get(str(k), {}).get("sources") or {}).get(src) for r in recs]
     return {name: (steps, np.array([np.nan if v is None else v for v in vals], dtype=float)) for name, vals in out.items()}
 
 
@@ -75,8 +83,13 @@ def aggregate(per_seed, name):
     return grid, mean, np.nan_to_num(std), n
 
 
-def plot_one(task, configkey, per_seed, shots, summary, path):
-    fig, axes = plt.subplots(1, 3, figsize=(17, 4.6))
+def has_series(per_seed, name):
+    return any(name in s and not np.all(np.isnan(s[name][1])) for s in per_seed.values())
+
+
+def plot_one(task, configkey, per_seed, shots, summary, path, source_k=3):
+    with_sources = has_series(per_seed, f"src_{source_k}_correct")
+    fig, axes = plt.subplots(1, 4 if with_sources else 3, figsize=(22 if with_sources else 17, 4.6))
     x_of = lambda g: g + 1   # log axis: plot step + 1 so step 0 (initialisation) is shown
 
     def band(ax, name, color, marker, label, linestyle="-"):
@@ -90,6 +103,16 @@ def plot_one(task, configkey, per_seed, shots, summary, path):
         band(axes[1], f"logprob_{k}", SHOT_COLORS[i % len(SHOT_COLORS)], SHOT_MARKERS[i % len(SHOT_MARKERS)], f"{k}-shot")
     band(axes[2], "induction_score", SHOT_COLORS[0], "o", "induction score (max head)")
     band(axes[2], "prev_token_score", SHOT_COLORS[1], "s", "previous-token score (max head)")
+    if has_series(per_seed, "answer_attention"):
+        band(axes[2], "answer_attention", SHOT_COLORS[2], "^", f"answer attention ({source_k}-shot, max head)")
+    if with_sources:
+        labels = {"correct": "correct", "context": "another example's answer", "other": "not in the context"}
+        for i, src in enumerate(ANSWER_SOURCES):
+            band(axes[3], f"src_{source_k}_{src}", SHOT_COLORS[i], SHOT_MARKERS[i], labels[src])
+        axes[3].axhline(1 / source_k, color=MUTED, linestyle=":", linewidth=1)
+        axes[3].set_ylabel("Fraction of greedy answers", color=MUTED)
+        axes[3].set_ylim(-0.02, 1.02)
+        axes[3].set_title(f"Answer sources, {source_k}-shot (dotted: 1/{source_k}, copying without the key)", color=INK, fontsize=10)
 
     onset = summary["mean_curve"]["induction_onset_step"]
     for ax in axes:
@@ -110,7 +133,7 @@ def plot_one(task, configkey, per_seed, shots, summary, path):
     axes[1].set_title("Answer log-probability by k-shot", color=INK, fontsize=10)
     axes[2].set_ylabel("Attention score", color=MUTED)
     axes[2].set_ylim(-0.02, 1.02)
-    axes[2].set_title("Induction / previous-token heads" + (" (dashed: induction onset)" if onset is not None else ""), color=INK, fontsize=10)
+    axes[2].set_title("Head scores" + (" (dashed: induction onset)" if onset is not None else ""), color=INK, fontsize=10)
     for ax in axes:
         ax.legend(frameon=False, fontsize=7)
     n_tr = summary["n_seeds_transient"]
@@ -119,7 +142,30 @@ def plot_one(task, configkey, per_seed, shots, summary, path):
     save(fig, path)
 
 
-def summarize(per_seed, shots, tolerance, min_peak):
+def source_onsets(s, shots, threshold=0.5):
+    """
+    Per k >= 2 with logged answer sources: "copy" = first step at which at least `threshold` of the answers are
+    taken from the context (correct or another example's answer), "match" = first step at which accuracy
+    reaches `threshold` (only for 1/k < threshold, i.e. not reachable by copying alone), "final_sources" at the last logged
+    step; plus "answer_attention" = first step at which a head
+    puts `threshold` of its attention on the answer. None where a threshold is never reached.
+    """
+    out = {"copy": {}, "match": {}, "final_sources": {}}
+    for k in shots:
+        name = f"src_{k}_other"
+        if k < 2 or name not in s or np.all(np.isnan(s[name][1])):
+            continue
+        steps, other = s[name]
+        out["copy"][str(k)] = first_crossing(steps, 1.0 - other, threshold)
+        if 1.0 / k < threshold:   # at k = 2 copying alone already reaches 50%
+            out["match"][str(k)] = first_crossing(*s[f"acc_{k}"], threshold)
+        out["final_sources"][str(k)] = {src: float(s[f"src_{k}_{src}"][1][-1]) for src in ANSWER_SOURCES}
+    if "answer_attention" in s:
+        out["answer_attention"] = first_crossing(*s["answer_attention"], threshold)
+    return out
+
+
+def summarize(per_seed, shots, tolerance, min_peak, source_threshold=0.5):
     icl_names = ["icl_accuracy_mean"] + [f"acc_{k}" for k in shots if k >= 1]
     seeds = {}
     for seed, s in per_seed.items():
@@ -130,6 +176,7 @@ def summarize(per_seed, shots, tolerance, min_peak):
             "final_step": float(s["induction_score"][0][-1]),
             "transient": tr,
             "any_transient": any(t["transient"] for t in tr.values()),
+            "onsets": source_onsets(s, shots, source_threshold),
         }
     mean_curve = {"transient": {}}
     for n in icl_names:
@@ -142,10 +189,17 @@ def summarize(per_seed, shots, tolerance, min_peak):
     onsets = [v["induction_onset_step"] for v in seeds.values() if v["induction_onset_step"] is not None]
     icl_onsets = [v["icl_onset_step"] for v in seeds.values() if v["icl_onset_step"] is not None]
     stat = lambda a: {"mean": float(np.mean(a)), "std": float(np.std(a, ddof=1)) if len(a) > 1 else 0.0, "n": len(a)} if a else None
+    onset_stats = {}
+    for kind in ("copy", "match"):
+        ks = sorted({k for v in seeds.values() for k in v["onsets"][kind]}, key=int)
+        onset_stats[kind] = {k: stat([v["onsets"][kind][k] for v in seeds.values() if v["onsets"][kind].get(k) is not None]) for k in ks}
+    att = [v["onsets"].get("answer_attention") for v in seeds.values()]
+    onset_stats["answer_attention"] = stat([a for a in att if a is not None])
     return {
-        "tolerance": tolerance, "min_peak": min_peak,
+        "tolerance": tolerance, "min_peak": min_peak, "source_threshold": source_threshold,
         "seeds": seeds, "mean_curve": mean_curve,
         "induction_onset_step": stat(onsets), "icl_onset_step": stat(icl_onsets),
+        "onset_steps": onset_stats,
         "n_seeds_transient": sum(v["any_transient"] for v in seeds.values()),
     }
 
@@ -181,6 +235,7 @@ def main():
     seeds = args.seeds or seeds
     plot_dir = args.plot_dir or os.path.join(args.results_root, "plots", "dynamics")
     summary = {"meta": build_run_meta(None, flags=args, seeds=seeds), "runs": {}}
+    onset_rows = []
     for task in tasks:
         for configkey in configs:
             per_seed = {}
@@ -192,10 +247,23 @@ def main():
                 continue
             s = summarize(per_seed, args.shots, args.tolerance, args.min_peak)
             summary["runs"][f"{task}/{configkey}"] = {"task": task, "config": configkey, "seeds_found": sorted(per_seed), **s}
-            ind = s["induction_onset_step"]
-            ind_txt = "n/a" if ind is None else f"{ind['mean']:.0f} ± {ind['std']:.0f}"
-            print(f"{configkey:10s} {task:10s} seeds {sorted(per_seed)} | induction onset {ind_txt} "
+            fmt = lambda st: "n/a" if st is None else f"{st['mean']:.0f} ± {st['std']:.0f} (n={st['n']})"
+            src_txt = "".join(f" | 3-shot copy {fmt(s['onset_steps'][kind].get('3'))}" if kind == "copy" else f", match {fmt(s['onset_steps'][kind].get('3'))}"
+                              for kind in ("copy", "match") if "3" in s["onset_steps"][kind])
+            print(f"{configkey:10s} {task:10s} seeds {sorted(per_seed)} | induction onset {fmt(s['induction_onset_step'])}{src_txt} "
                   f"| transient ICL in {s['n_seeds_transient']}/{len(per_seed)} seeds")
+            for k in sorted(s["onset_steps"]["copy"], key=int):
+                row = {"task": task, "config": configkey, "k": int(k), "n_seeds": len(per_seed)}
+                for kind in ("copy", "match"):
+                    st = s["onset_steps"][kind].get(k)
+                    row.update({f"{kind}_onset_mean": st and st["mean"], f"{kind}_onset_std": st and st["std"], f"{kind}_n_reached": st["n"] if st else 0})
+                    row[f"{kind}_onset_per_seed"] = " ".join("-" if v["onsets"][kind].get(k) is None else f"{v['onsets'][kind][k]:.0f}" for v in s["seeds"].values())
+                st = s["onset_steps"]["answer_attention"]
+                row.update(attention_onset_mean=st and st["mean"], attention_onset_std=st and st["std"], attention_n_reached=st["n"] if st else 0)
+                for src in ANSWER_SOURCES:
+                    vals = [v["onsets"]["final_sources"][k][src] for v in s["seeds"].values() if k in v["onsets"]["final_sources"]]
+                    row[f"final_{src}_mean"] = float(np.mean(vals)) if vals else None
+                onset_rows.append(row)
             if not args.no_plots:
                 plot_one(task, configkey, per_seed, args.shots, s, os.path.join(plot_dir, f"{task}_{configkey}.png"))
     if not summary["runs"]:
@@ -206,6 +274,13 @@ def main():
     with open(out, "w") as f:
         json.dump(summary, f, indent=2)
     print(f"Saved dynamics summary: {out}")
+    if onset_rows:
+        out_csv = os.path.join(args.results_root, "aggregate", f"{args.name}_onsets.csv")
+        with open(out_csv, "w", newline="") as f:
+            w = csv.DictWriter(f, fieldnames=list(onset_rows[0]))
+            w.writeheader()
+            w.writerows(onset_rows)
+        print(f"Saved onset steps (copying / key matching / answer attention): {out_csv}")
 
 
 if __name__ == "__main__":

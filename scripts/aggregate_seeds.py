@@ -43,7 +43,7 @@ import re
 
 import numpy as np
 
-from src.configs.model_configs import config, count_params, split_lr_configkey
+from src.configs.model_configs import config, count_params, split_lr_configkey, lr_configkey
 from src.runs import RESULTS_ROOT, parse_seed_tag, resolve_results_dir, build_run_meta, training_log_path, load_training_log
 
 METRICS = {
@@ -68,6 +68,16 @@ def config_info(configkey):
     except ValueError:
         return {"params": None, "dim": None, "depth": None}
     return {"params": count_params(cfg), "dim": cfg["dim"], "depth": cfg["depth"]}
+
+
+def selected_lr_configs(sweep, task, results_root=RESULTS_ROOT):
+    """LR-grid config names ({base}-lr{lr}) chosen for a task in {sweep}_lr_selection.csv, in file order ([] without the file)."""
+    path = os.path.join(results_root, "aggregate", f"{sweep}_lr_selection.csv")
+    if not os.path.exists(path):
+        return []
+    with open(path) as f:
+        rows = [r for r in csv.DictReader(f) if r["task"] == task and r["selected"] == "True"]
+    return [lr_configkey(r["config"], float(r["lr"])) for r in rows]
 
 
 def discover_seeds(results_root=RESULTS_ROOT):

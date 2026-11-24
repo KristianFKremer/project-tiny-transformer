@@ -398,12 +398,13 @@ class TinyTransformer(nn.Module):
             active = still
         return out
 
-    def quick_icl_eval(self, task, stoi, itos, n_samples=100, n_shots=3, max_len=256, device='cpu', dataset=None, digit_level=False, rule_diversity=False, hard_icl=False, return_logprob=False):
+    def quick_icl_eval(self, task, stoi, itos, n_samples=100, n_shots=3, max_len=256, device='cpu', dataset=None, digit_level=False, rule_diversity=False, hard_icl=False, return_logprob=False, return_predictions=False):
         """
         Lightweight ICL evaluation: generates n_samples few-shot prompts,
         does greedy decoding, and returns exact-match accuracy (0.0 - 1.0).
         With return_logprob=True returns a dict {"accuracy", "answer_logprob", "token_logprob"}:
         the mean teacher-forced log-probability of the correct answer (summed / averaged over its tokens).
+        return_predictions=True adds "predictions" (the greedy answer per item) to that dict.
         """
         self.eval()
         if dataset is None:
@@ -414,6 +415,7 @@ class TinyTransformer(nn.Module):
             data = dataset
 
         correct = 0
+        predictions = []
         sum_logprob, sum_token_logprob = 0.0, 0.0
         with torch.no_grad():
             prompts = []
@@ -432,12 +434,18 @@ class TinyTransformer(nn.Module):
                     gen = ''.join([itos.get(t, '') for t in gen_toks if t != 0])
                     # Universal extraction: everything up to the first newline
                     pred = gen.split('\n')[0].strip()
+                    predictions.append(pred)
                     if pred == item['answer'].strip():
                         correct += 1
         self.train()
         n = max(len(data), 1)
-        if return_logprob:
-            return {"accuracy": correct / n, "answer_logprob": sum_logprob / n, "token_logprob": sum_token_logprob / n}
+        if return_logprob or return_predictions:
+            out = {"accuracy": correct / n}
+            if return_logprob:
+                out.update(answer_logprob=sum_logprob / n, token_logprob=sum_token_logprob / n)
+            if return_predictions:
+                out["predictions"] = predictions
+            return out
         return correct / n
 
     def fit(self, data_fn, steps, batch_size, lr=3e-4, weight_decay=0.1, device='cpu', 
