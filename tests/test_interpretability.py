@@ -577,6 +577,9 @@ def test_answer_attention_dynamics_replays_the_log(tmp_path):
     assert (tmp_path / "out" / "aggregate" / "custom_answer_attention_dynamics.csv").exists()
     assert (tmp_path / "out" / "plots" / "dynamics" / "answer_attention_decoding_tt-2k.png").exists()
     assert aad.replay("decoding", "tt-2k", 4, res, ck, "cpu") is None   # no such run
+    # --sweep resolves the registry's configs (no runs under these roots: everything is skipped, nothing written)
+    aad.main(["--sweep", "dynamics_lr", "--seeds", "0", "--results_root", str(tmp_path / "none"), "--checkpoint_root", ck, "--no_plots"])
+    assert not (tmp_path / "none").exists()
 
 
 def test_answer_sources_study_and_aggregate(tmp_path):

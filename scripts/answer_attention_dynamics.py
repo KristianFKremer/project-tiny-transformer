@@ -222,7 +222,7 @@ def main(argv=None):
     out_root = args.out_root or args.results_root
     name = args.name or args.sweep or "custom"
     if args.sweep:
-        from src.configs.model_configs import SWEEPS
+        from run_sweep import SWEEPS
         configs = list(SWEEPS[args.sweep]["configs"])
     else:
         configs = args.configs
