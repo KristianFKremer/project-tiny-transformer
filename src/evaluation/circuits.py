@@ -11,7 +11,8 @@ Causal checks (use the ablation hooks of TinyTransformer):
     find_induction_circuit ablate the top previous-token head and measure the drop in the induction head's score
 Task-prompt measures (used by scripts/answer_sources.py and scripts/ablate_heads.py):
     classify_answer        is a prediction the correct answer, another in-context example's answer, or neither
-    answer_attention       attention from the answer position to the matching example's answer / key, on task prompts
+    answer_attention       attention from the answer position to the matching example's answer / key and to the
+                           other examples' answers, on task prompts
 Helpers shared by scripts/ablate_heads.py, scripts/activation_patching.py, experiment.py --log_dynamics
 and scripts/plot_dynamics.py: batched answer log-probs, clean/corrupted prompt pairs, a training-dynamics
 callback, log-spaced step schedules, transient-ICL detection and Spearman correlation.
@@ -530,15 +531,30 @@ def source_fractions(items, predictions):
 @torch.no_grad()
 def answer_attention(model, items, device='cpu', batch_size=64):
     """
-    Mean attention weight, per head, from the last prompt position (where the answer is predicted) to the
-    first character of the matching example's answer ("answer") and of its key ("key"), over the items whose
-    query key occurs in the context. Unlike the single-template probe_induction_heads score this is
-    measured on real task prompts. Returns {"answer": [L, H], "key": [L, H], "n_items": n}.
+    Attention, per head, from the last prompt position (where the answer is predicted) to the in-context
+    answers, over the items whose query key occurs in the context. Measured on real task prompts (unlike the
+    single-template probe_induction_heads score). Each answer / key is represented by its first character.
+    Returns, as [L, H] means over items (n_items of them):
+        "answer"        attention to the matching example's answer
+        "key"           attention to the matching example's key
+        "other_answer"  attention to a non-matching example's answer (mean over those examples)
+        "all_answers"   attention summed over every example's answer (matching + non-matching)
+        "by_example"    [L, H, k] attention to example i's answer by its position i in the prompt (None unless
+                        every usable item has the same k)
+        "top_share"     per prompt, the largest attention to one answer divided by the attention to all answers
+                        (1/k: spread over all answers in that prompt; 1: one answer per prompt)
+    A head that spreads its attention evenly over the k answers has answer == other_answer and
+    answer / all_answers == 1/k; a head that picks the matching answer has other_answer -> 0. Averages over
+    prompts cannot tell spreading within a prompt from picking a different single answer in each prompt;
+    top_share can.
     """
     model.eval()
     L, H = len(model.blocks), model.blocks[0].attn.n_heads
-    ans, key, n = np.zeros((L, H)), np.zeros((L, H)), 0
+    ans, key, other, allans, top = (np.zeros((L, H)) for _ in range(5))
+    n, n_other = 0, 0
     usable = [(it, lay) for it in items for lay in [example_layout(it['prompt'])] if lay is not None and lay["match"] is not None]
+    ks = {len(lay["examples"]) for _, lay in usable}
+    by_ex = np.zeros((L, H, ks.pop())) if len(ks) == 1 else None
     for i in range(0, len(usable), batch_size):
         chunk = usable[i:i + batch_size]
         inp, _, _, plens = encode_items(model.stoi, [it for it, _ in chunk], model.max_len)
@@ -547,14 +563,28 @@ def answer_attention(model, items, device='cpu', batch_size=64):
             t = plens[b] - 1
             if t >= inp.shape[1]:
                 continue   # prompt truncated at max_len
+            m, rhs = lay["match"], lay["rhs_pos"]
+            others = [p for j, p in enumerate(rhs) if j != m]
             for l in range(L):
                 a = cache["attn"][l][b, :, t].float().cpu().numpy()
-                ans[l] += a[:, lay["rhs_pos"][lay["match"]]]
-                key[l] += a[:, lay["lhs_pos"][lay["match"]]]
+                ans[l] += a[:, rhs[m]]
+                key[l] += a[:, lay["lhs_pos"][m]]
+                tot = a[:, rhs].sum(axis=1)
+                allans[l] += tot
+                top[l] += np.divide(a[:, rhs].max(axis=1), tot, out=np.full(H, 1 / len(rhs)), where=tot > 0)
+                if others:
+                    other[l] += a[:, others].mean(axis=1)
+                if by_ex is not None:
+                    by_ex[l] += a[:, rhs]
             n += 1
+            n_other += bool(others)
     if n:
-        ans, key = ans / n, key / n
-    return {"answer": ans, "key": key, "n_items": n}
+        ans, key, allans, top = ans / n, key / n, allans / n, top / n
+        if by_ex is not None:
+            by_ex = by_ex / n
+    if n_other:
+        other = other / n_other
+    return {"answer": ans, "key": key, "other_answer": other, "all_answers": allans, "by_example": by_ex, "top_share": top, "n_items": n}
 
 
 # --- Training dynamics ---
@@ -567,17 +597,11 @@ def log_spaced_steps(total, n_points=30, include_zero=True):
     return ([0] if include_zero else []) + [p for p in pts if p > 0]
 
 
-def make_dynamics_fn(task, n_samples=50, shots=SHOTS, n_batch=16, half_len=None, seed=0, device='cpu', attn_shots=3, **dataset_kwargs):
+def dynamics_eval_sets(task, n_samples=50, shots=SHOTS, seed=0, attn_shots=3, **dataset_kwargs):
     """
-    Callback for TinyTransformer.fit(dynamics_fn=...). Fixed k-shot evaluation sets (k in shots) and fixed
-    random-token batches are built once, inside preserved_rng(), so logging dynamics does not change the
-    training run's random stream. Each call returns
-        {"induction_score", "prev_token_score" (max over heads), "induction_scores", "prev_token_scores" ([L][H]),
-         "icl": {k: {"accuracy", "answer_logprob", "token_logprob", "sources"}}, "icl_accuracy_mean": mean over k >= 1,
-         "answer_attention", "answer_attention_heads" ([L][H])}.
-    "sources" are the source_fractions of the greedy answers (correct / copied from another example / other).
-    The answer attention (see answer_attention) is measured on a fixed set of attn_shots-shot prompts (None
-    for tasks whose query key is not in the context); attn_shots=None turns it off.
+    The fixed prompts make_dynamics_fn evaluates on: ({k: k-shot items}, attn_shots-shot items for the answer
+    attention, [] if attn_shots is None). Built inside preserved_rng(), so the global random state is
+    unchanged; scripts/answer_attention_dynamics.py calls it to rebuild the same prompts from the run's flags.
     """
     from src.dataset.synthetic_dataset import SyntheticICLDataset
     with preserved_rng():
@@ -586,6 +610,22 @@ def make_dynamics_fn(task, n_samples=50, shots=SHOTS, n_batch=16, half_len=None,
                      for k in shots}
         attn_items = (SyntheticICLDataset(task=task, n_samples=n_samples, n_context=attn_shots, **dataset_kwargs).build_dataset(return_answer=True)
                       if attn_shots else [])
+    return eval_sets, attn_items
+
+
+def make_dynamics_fn(task, n_samples=50, shots=SHOTS, n_batch=16, half_len=None, seed=0, device='cpu', attn_shots=3, **dataset_kwargs):
+    """
+    Callback for TinyTransformer.fit(dynamics_fn=...). Fixed k-shot evaluation sets (k in shots) and fixed
+    random-token batches are built once, inside preserved_rng(), so logging dynamics does not change the
+    training run's random stream. Each call returns
+        {"induction_score", "prev_token_score" (max over heads), "induction_scores", "prev_token_scores" ([L][H]),
+         "icl": {k: {"accuracy", "answer_logprob", "token_logprob", "sources"}}, "icl_accuracy_mean": mean over k >= 1,
+         "answer_attention", "answer_attention_heads", "other_answer_attention_heads", "all_answers_attention_heads" ([L][H])}.
+    "sources" are the source_fractions of the greedy answers (correct / copied from another example / other).
+    The answer attention (see answer_attention) is measured on a fixed set of attn_shots-shot prompts (None
+    for tasks whose query key is not in the context); attn_shots=None turns it off.
+    """
+    eval_sets, attn_items = dynamics_eval_sets(task, n_samples=n_samples, shots=shots, seed=seed, attn_shots=attn_shots, **dataset_kwargs)
     state = {}
 
     def fn(model, step):
@@ -618,6 +658,8 @@ def make_dynamics_fn(task, n_samples=50, shots=SHOTS, n_batch=16, half_len=None,
             "icl_accuracy_mean": float(np.mean([icl[k]["accuracy"] for k in ks])) if ks else None,
             "answer_attention": float(att["answer"].max()) if att["n_items"] else None,
             "answer_attention_heads": np.round(att["answer"], 5).tolist() if att["n_items"] else None,
+            "other_answer_attention_heads": np.round(att["other_answer"], 5).tolist() if att["n_items"] else None,
+            "all_answers_attention_heads": np.round(att["all_answers"], 5).tolist() if att["n_items"] else None,
         }
     return fn
 

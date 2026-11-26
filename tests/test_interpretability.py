@@ -494,6 +494,89 @@ def test_answer_attention_matches_cache():
             ans[l] += cache["attn"][l][0, :, -1, lay["rhs_pos"][lay["match"]]].numpy()
     assert np.allclose(res["answer"], ans / 5, atol=1e-5)
     assert ((res["answer"] >= 0) & (res["answer"] <= 1)).all()
+    # Other / all answers and the per-position breakdown, recomputed by hand
+    other, allans, top, by_ex = np.zeros((2, 2)), np.zeros((2, 2)), np.zeros((2, 2)), np.zeros((2, 2, 3))
+    for it in items:
+        lay = circuits.example_layout(it["prompt"])
+        idx = torch.tensor([[m.stoi[c] for c in it["prompt"]]])
+        _, cache = m.run_with_cache(idx)
+        for l in range(2):
+            a = cache["attn"][l][0, :, -1].numpy()
+            rhs = lay["rhs_pos"]
+            other[l] += np.mean([a[:, p] for j, p in enumerate(rhs) if j != lay["match"]], axis=0)
+            allans[l] += a[:, rhs].sum(axis=1)
+            top[l] += a[:, rhs].max(axis=1) / a[:, rhs].sum(axis=1)
+            by_ex[l] += a[:, rhs]
+    assert np.allclose(res["other_answer"], other / 5, atol=1e-5)
+    assert np.allclose(res["all_answers"], allans / 5, atol=1e-5)
+    assert res["by_example"].shape == (2, 2, 3) and np.allclose(res["by_example"], by_ex / 5, atol=1e-5)
+    assert np.allclose(res["top_share"], top / 5, atol=1e-5) and ((res["top_share"] >= 1 / 3 - 1e-6) & (res["top_share"] <= 1 + 1e-6)).all()
+    # k = 3 for every item: match + 2 others = all answers
+    assert np.allclose(res["answer"] + 2 * res["other_answer"], res["all_answers"], atol=1e-5)
+    assert (res["all_answers"] <= 1 + 1e-6).all()
+
+
+def test_answer_attention_mixed_k_has_no_by_example():
+    m = _model(depth=2, n_heads=2)
+    random.seed(0)
+    from src.dataset.synthetic_dataset import SyntheticICLDataset
+    items = (SyntheticICLDataset(task="decoding", n_samples=3, n_context=2).build_dataset(return_answer=True)
+             + SyntheticICLDataset(task="decoding", n_samples=3, n_context=3).build_dataset(return_answer=True))
+    res = circuits.answer_attention(m, items)
+    assert res["n_items"] == 6 and res["by_example"] is None and res["other_answer"].shape == (2, 2)
+
+
+def test_dynamics_eval_sets_match_the_callback():
+    # The dynamics callback evaluates on dynamics_eval_sets' prompts, and building them leaves the global RNG alone
+    m = _model(depth=2, n_heads=2)
+    random.seed(123)
+    before = random.getstate()
+    sets, attn_items = circuits.dynamics_eval_sets("decoding", n_samples=4, shots=(0, 2), seed=7)
+    assert random.getstate() == before and set(sets) == {0, 2} and len(attn_items) == 4
+    rec = circuits.make_dynamics_fn("decoding", n_samples=4, shots=(0, 2), n_batch=2, half_len=6, seed=7)(m, 0)
+    att = circuits.answer_attention(m, attn_items)
+    assert np.allclose(rec["answer_attention_heads"], att["answer"], atol=1e-5)
+    assert np.allclose(rec["other_answer_attention_heads"], att["other_answer"], atol=1e-5)
+    assert np.allclose(rec["all_answers_attention_heads"], att["all_answers"], atol=1e-5)
+
+
+def test_answer_attention_dynamics_replays_the_log(tmp_path):
+    # A tiny tt-2k run with dynamics checkpoints in the real layout; the replay must reproduce the logged attention,
+    # also at a checkpoint-interval step where model-step-{N}.pt (one update later) sits next to dynamics/
+    import answer_attention_dynamics as aad
+    from src.configs.model_configs import config
+    from src.dataset.synthetic_dataset import SyntheticICLDataset
+    from src.runs import checkpoint_dir, dynamics_log_path, build_run_meta
+    cfg = config("tt-2k")
+    stoi, itos = get_task_vocab("decoding")
+    set_seed(3)
+    m = TinyTransformer(vocab_size=len(stoi), dim=cfg["dim"], depth=cfg["depth"], n_heads=cfg["n_heads"], stoi=stoi, itos=itos,
+                        configkey="tt-2k", mlp_dim=cfg["mlp_dim"], dropout=cfg.get("dropout", 0.1), max_len=cfg.get("max_len", 256))
+    data = SyntheticICLDataset(task="decoding", n_samples=40, n_context=(1, 3)).build_dataset(return_answer=True)
+
+    def data_fn(bs):
+        inp, tgt, _, _ = circuits.encode_items(m.stoi, random.choices(data, k=bs), m.max_len)
+        return inp, tgt
+    res, ck = str(tmp_path / "results"), str(tmp_path / "checkpoints")
+    dyn = dynamics_log_path("decoding", "tt-2k", 3, root=res)
+    os.makedirs(os.path.dirname(dyn))
+    meta = build_run_meta(3, configkey="tt-2k", task="decoding", flags={"dynamics_samples": 5, "decoding_reversal": False})
+    m.fit(data_fn, steps=6, batch_size=4, lr=3e-3, checkpoint_path=checkpoint_dir("decoding", "tt-2k", 3, root=ck), checkpoint_interval=2,
+          log_meta=meta, dynamics_fn=circuits.make_dynamics_fn("decoding", n_samples=5, shots=(0, 3), n_batch=2, half_len=6, seed=3),
+          dynamics_steps=[0, 2, 4], dynamics_file=dyn)
+    rep = aad.replay("decoding", "tt-2k", 3, res, ck, "cpu")
+    assert [r["step"] for r in rep["records"]] == [0, 2, 4, 6] and rep["n_items"] == 5
+    assert rep["max_abs_diff_logged"] < 1e-5
+    rec = rep["records"][-1]
+    assert np.asarray(rec["by_example"]).shape == (cfg["depth"], cfg["n_heads"], 3) and set(rec["sources"]) >= {"correct", "context"}
+    row = aad.summarize(rep)
+    assert row["answer_head_final_answer"] == pytest.approx(np.max(rec["answer"]), abs=1e-4) and row["uniform_share"] == pytest.approx(1 / 3)
+    # Main entry point: per-run JSON, CSV and plot
+    aad.main(["--configs", "tt-2k", "--seeds", "3", "--results_root", res, "--checkpoint_root", ck, "--out_root", str(tmp_path / "out")])
+    assert (tmp_path / "out" / "seed3" / "interpretability" / "answer_attention_dynamics" / "decoding_tt-2k.json").exists()
+    assert (tmp_path / "out" / "aggregate" / "custom_answer_attention_dynamics.csv").exists()
+    assert (tmp_path / "out" / "plots" / "dynamics" / "answer_attention_decoding_tt-2k.png").exists()
+    assert aad.replay("decoding", "tt-2k", 4, res, ck, "cpu") is None   # no such run
 
 
 def test_answer_sources_study_and_aggregate(tmp_path):
