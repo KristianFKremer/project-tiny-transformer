@@ -1,0 +1,5232 @@
+{
+  "meta": {
+    "seed": null,
+    "config": null,
+    "task": null,
+    "git_commit": "461fef5876e88b6a7eedd9d243fad413795d56d9",
+    "git_dirty": false,
+    "torch_version": "2.9.1+cu130",
+    "timestamp": "2026-11-26T14:56:17+00:00",
+    "flags": {
+      "tasks": [
+        "decoding"
+      ],
+      "configs": [
+        "tt-2k-lr3e-4",
+        "tt-5k-lr1e-2",
+        "tt-9k-lr3e-3",
+        "tt-14k-lr3e-3",
+        "tt-26k-lr3e-3",
+        "tt-92k-lr3e-3",
+        "tt-141k-lr3e-3",
+        "tt-808k-lr1e-3",
+        "tt-3M-lr3e-4"
+      ],
+      "seeds": [
+        0,
+        1,
+        2,
+        3,
+        4
+      ],
+      "shots": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "tolerance": 0.1,
+      "min_peak": null,
+      "results_root": "results",
+      "plot_dir": null,
+      "name": "dynamics_lr",
+      "no_plots": false
+    },
+    "seeds": [
+      0,
+      1,
+      2,
+      3,
+      4
+    ]
+  },
+  "runs": {
+    "decoding/tt-2k-lr3e-4": {
+      "task": "decoding",
+      "config": "tt-2k-lr3e-4",
+      "seeds_found": [
+        0,
+        1,
+        2,
+        3,
+        4
+      ],
+      "tolerance": 0.1,
+      "min_peak": null,
+      "source_threshold": 0.5,
+      "seeds": {
+        "0": {
+          "induction_onset_step": null,
+          "icl_onset_step": 1500.0,
+          "final_step": 10000.0,
+          "transient": {
+            "icl_accuracy_mean": {
+              "transient": false,
+              "peak": 0.06000000000000001,
+              "peak_step": 7897.0,
+              "final": 0.048,
+              "final_step": 10000.0,
+              "drop": 0.01200000000000001
+            },
+            "acc_1": {
+              "transient": false,
+              "peak": 0.1,
+              "peak_step": 7897.0,
+              "final": 0.08,
+              "final_step": 10000.0,
+              "drop": 0.020000000000000004
+            },
+            "acc_2": {
+              "transient": false,
+              "peak": 0.09,
+              "peak_step": 6236.0,
+              "final": 0.08,
+              "final_step": 10000.0,
+              "drop": 0.009999999999999995
+            },
+            "acc_3": {
+              "transient": false,
+              "peak": 0.06,
+              "peak_step": 5500.0,
+              "final": 0.01,
+              "final_step": 10000.0,
+              "drop": 0.049999999999999996
+            },
+            "acc_4": {
+              "transient": false,
+              "peak": 0.06,
+              "peak_step": 2500.0,
+              "final": 0.03,
+              "final_step": 10000.0,
+              "drop": 0.03
+            },
+            "acc_5": {
+              "transient": false,
+              "peak": 0.08,
+              "peak_step": 3070.0,
+              "final": 0.04,
+              "final_step": 10000.0,
+              "drop": 0.04
+            }
+          },
+          "any_transient": false,
+          "onsets": {
+            "copy": {
+              "2": null,
+              "3": null,
+              "4": null,
+              "5": null
+            },
+            "match": {
+              "3": null,
+              "4": null,
+              "5": null
+            },
+            "final_sources": {
+              "2": {
+                "correct": 0.08,
+                "context": 0.05,
+                "other": 0.87
+              },
+              "3": {
+                "correct": 0.01,
+                "context": 0.1,
+                "other": 0.89
+              },
+              "4": {
+                "correct": 0.03,
+                "context": 0.06,
+                "other": 0.91
+              },
+              "5": {
+                "correct": 0.04,
+                "context": 0.12,
+                "other": 0.84
+              }
+            },
+            "answer_attention": null
+          }
+        },
+        "1": {
+          "induction_onset_step": null,
+          "icl_onset_step": 1914.0,
+          "final_step": 10000.0,
+          "transient": {
+            "icl_accuracy_mean": {
+              "transient": false,
+              "peak": 0.052000000000000005,
+              "peak_step": 4924.0,
+              "final": 0.026000000000000002,
+              "final_step": 10000.0,
+              "drop": 0.026000000000000002
+            },
+            "acc_1": {
+              "transient": false,
+              "peak": 0.06,
+              "peak_step": 1914.0,
+              "final": 0.02,
+              "final_step": 10000.0,
+              "drop": 0.039999999999999994
+            },
+            "acc_2": {
+              "transient": false,
+              "peak": 0.08,
+              "peak_step": 4924.0,
+              "final": 0.02,
+              "final_step": 10000.0,
+              "drop": 0.06
+            },
+            "acc_3": {
+              "transient": false,
+              "peak": 0.05,
+              "peak_step": 3888.0,
+              "final": 0.01,
+              "final_step": 10000.0,
+              "drop": 0.04
+            },
+            "acc_4": {
+              "transient": false,
+              "peak": 0.05,
+              "peak_step": 3888.0,
+              "final": 0.04,
+              "final_step": 10000.0,
+              "drop": 0.010000000000000002
+            },
+            "acc_5": {
+              "transient": false,
+              "peak": 0.06,
+              "peak_step": 4500.0,
+              "final": 0.04,
+              "final_step": 10000.0,
+              "drop": 0.019999999999999997
+            }
+          },
+          "any_transient": false,
+          "onsets": {
+            "copy": {
+              "2": null,
+              "3": null,
+              "4": null,
+              "5": null
+            },
+            "match": {
+              "3": null,
+              "4": null,
+              "5": null
+            },
+            "final_sources": {
+              "2": {
+                "correct": 0.02,
+                "context": 0.04,
+                "other": 0.94
+              },
+              "3": {
+                "correct": 0.01,
+                "context": 0.06,
+                "other": 0.93
+              },
+              "4": {
+                "correct": 0.04,
+                "context": 0.08,
+                "other": 0.88
+              },
+              "5": {
+                "correct": 0.04,
+                "context": 0.21,
+                "other": 0.75
+              }
+            },
+            "answer_attention": null
+          }
+        },
+        "2": {
+          "induction_onset_step": null,
+          "icl_onset_step": 1914.0,
+          "final_step": 10000.0,
+          "transient": {
+            "icl_accuracy_mean": {
+              "transient": false,
+              "peak": 0.054000000000000006,
+              "peak_step": 3500.0,
+              "final": 0.036000000000000004,
+              "final_step": 10000.0,
+              "drop": 0.018000000000000002
+            },
+            "acc_1": {
+              "transient": false,
+              "peak": 0.08,
+              "peak_step": 3500.0,
+              "final": 0.03,
+              "final_step": 10000.0,
+              "drop": 0.05
+            },
+            "acc_2": {
+              "transient": false,
+              "peak": 0.08,
+              "peak_step": 9000.0,
+              "final": 0.07,
+              "final_step": 10000.0,
+              "drop": 0.009999999999999995
+            },
+            "acc_3": {
+              "transient": false,
+              "peak": 0.04,
+              "peak_step": 3500.0,
+              "final": 0.01,
+              "final_step": 10000.0,
+              "drop": 0.03
+            },
+            "acc_4": {
+              "transient": false,
+              "peak": 0.06,
+              "peak_step": 4500.0,
+              "final": 0.03,
+              "final_step": 10000.0,
+              "drop": 0.03
+            },
+            "acc_5": {
+              "transient": false,
+              "peak": 0.11,
+              "peak_step": 2500.0,
+              "final": 0.04,
+              "final_step": 10000.0,
+              "drop": 0.07
+            }
+          },
+          "any_transient": false,
+          "onsets": {
+            "copy": {
+              "2": null,
+              "3": null,
+              "4": null,
+              "5": null
+            },
+            "match": {
+              "3": null,
+              "4": null,
+              "5": null
+            },
+            "final_sources": {
+              "2": {
+                "correct": 0.07,
+                "context": 0.03,
+                "other": 0.9
+              },
+              "3": {
+                "correct": 0.01,
+                "context": 0.06,
+                "other": 0.93
+              },
+              "4": {
+                "correct": 0.03,
+                "context": 0.1,
+                "other": 0.87
+              },
+              "5": {
+                "correct": 0.04,
+                "context": 0.15,
+                "other": 0.81
+              }
+            },
+            "answer_attention": null
+          }
+        },
+        "3": {
+          "induction_onset_step": null,
+          "icl_onset_step": 2500.0,
+          "final_step": 10000.0,
+          "transient": {
+            "icl_accuracy_mean": {
+              "transient": false,
+              "peak": 0.074,
+              "peak_step": 3500.0,
+              "final": 0.05600000000000001,
+              "final_step": 10000.0,
+              "drop": 0.017999999999999988
+            },
+            "acc_1": {
+              "transient": false,
+              "peak": 0.15,
+              "peak_step": 3500.0,
+              "final": 0.08,
+              "final_step": 10000.0,
+              "drop": 0.06999999999999999
+            },
+            "acc_2": {
+              "transient": false,
+              "peak": 0.08,
+              "peak_step": 7000.0,
+              "final": 0.05,
+              "final_step": 10000.0,
+              "drop": 0.03
+            },
+            "acc_3": {
+              "transient": false,
+              "peak": 0.09,
+              "peak_step": 2000.0,
+              "final": 0.03,
+              "final_step": 10000.0,
+              "drop": 0.06
+            },
+            "acc_4": {
+              "transient": false,
+              "peak": 0.07,
+              "peak_step": 5000.0,
+              "final": 0.05,
+              "final_step": 10000.0,
+              "drop": 0.020000000000000004
+            },
+            "acc_5": {
+              "transient": false,
+              "peak": 0.08,
+              "peak_step": 7897.0,
+              "final": 0.07,
+              "final_step": 10000.0,
+              "drop": 0.009999999999999995
+            }
+          },
+          "any_transient": false,
+          "onsets": {
+            "copy": {
+              "2": null,
+              "3": null,
+              "4": null,
+              "5": null
+            },
+            "match": {
+              "3": null,
+              "4": null,
+              "5": null
+            },
+            "final_sources": {
+              "2": {
+                "correct": 0.05,
+                "context": 0.06,
+                "other": 0.89
+              },
+              "3": {
+                "correct": 0.03,
+                "context": 0.09,
+                "other": 0.88
+              },
+              "4": {
+                "correct": 0.05,
+                "context": 0.16,
+                "other": 0.79
+              },
+              "5": {
+                "correct": 0.07,
+                "context": 0.17,
+                "other": 0.76
+              }
+            },
+            "answer_attention": null
+          }
+        },
+        "4": {
+          "induction_onset_step": 1500.0,
+          "icl_onset_step": 1914.0,
+          "final_step": 10000.0,
+          "transient": {
+            "icl_accuracy_mean": {
+              "transient": false,
+              "peak": 0.05600000000000001,
+              "peak_step": 5000.0,
+              "final": 0.054000000000000006,
+              "final_step": 10000.0,
+              "drop": 0.0020000000000000018
+            },
+            "acc_1": {
+              "transient": false,
+              "peak": 0.11,
+              "peak_step": 9000.0,
+              "final": 0.11,
+              "final_step": 10000.0,
+              "drop": 0.0
+            },
+            "acc_2": {
+              "transient": false,
+              "peak": 0.08,
+              "peak_step": 5000.0,
+              "final": 0.04,
+              "final_step": 10000.0,
+              "drop": 0.04
+            },
+            "acc_3": {
+              "transient": false,
+              "peak": 0.1,
+              "peak_step": 4924.0,
+              "final": 0.07,
+              "final_step": 10000.0,
+              "drop": 0.03
+            },
+            "acc_4": {
+              "transient": false,
+              "peak": 0.08,
+              "peak_step": 2000.0,
+              "final": 0.02,
+              "final_step": 10000.0,
+              "drop": 0.06
+            },
+            "acc_5": {
+              "transient": false,
+              "peak": 0.04,
+              "peak_step": 1914.0,
+              "final": 0.03,
+              "final_step": 10000.0,
+              "drop": 0.010000000000000002
+            }
+          },
+          "any_transient": false,
+          "onsets": {
+            "copy": {
+              "2": null,
+              "3": null,
+              "4": null,
+              "5": null
+            },
+            "match": {
+              "3": null,
+              "4": null,
+              "5": null
+            },
+            "final_sources": {
+              "2": {
+                "correct": 0.04,
+                "context": 0.07,
+                "other": 0.89
+              },
+              "3": {
+                "correct": 0.07,
+                "context": 0.12,
+                "other": 0.81
+              },
+              "4": {
+                "correct": 0.02,
+                "context": 0.12,
+                "other": 0.86
+              },
+              "5": {
+                "correct": 0.03,
+                "context": 0.15,
+                "other": 0.82
+              }
+            },
+            "answer_attention": null
+          }
+        }
+      },
+      "mean_curve": {
+        "transient": {
+          "icl_accuracy_mean": {
+            "transient": false,
+            "peak": 0.0488,
+            "peak_step": 3500.0,
+            "final": 0.044000000000000004,
+            "final_step": 10000.0,
+            "drop": 0.004799999999999999
+          },
+          "acc_1": {
+            "transient": false,
+            "peak": 0.06799999999999999,
+            "peak_step": 3500.0,
+            "final": 0.064,
+            "final_step": 10000.0,
+            "drop": 0.00399999999999999
+          },
+          "acc_2": {
+            "transient": false,
+            "peak": 0.055999999999999994,
+            "peak_step": 8500.0,
+            "final": 0.052000000000000005,
+            "final_step": 10000.0,
+            "drop": 0.00399999999999999
+          },
+          "acc_3": {
+            "transient": false,
+            "peak": 0.046,
+            "peak_step": 3500.0,
+            "final": 0.026000000000000002,
+            "final_step": 10000.0,
+            "drop": 0.019999999999999997
+          },
+          "acc_4": {
+            "transient": false,
+            "peak": 0.044000000000000004,
+            "peak_step": 3000.0,
+            "final": 0.034,
+            "final_step": 10000.0,
+            "drop": 0.010000000000000002
+          },
+          "acc_5": {
+            "transient": false,
+            "peak": 0.06000000000000001,
+            "peak_step": 4924.0,
+            "final": 0.044,
+            "final_step": 10000.0,
+            "drop": 0.016000000000000014
+          }
+        },
+        "induction_onset_step": null,
+        "icl_onset_step": null
+      },
+      "induction_onset_step": {
+        "mean": 1500.0,
+        "std": 0.0,
+        "n": 1
+      },
+      "icl_onset_step": {
+        "mean": 1948.4,
+        "std": 356.67744531999773,
+        "n": 5
+      },
+      "onset_steps": {
+        "copy": {
+          "2": null,
+          "3": null,
+          "4": null,
+          "5": null
+        },
+        "match": {
+          "3": null,
+          "4": null,
+          "5": null
+        },
+        "answer_attention": null
+      },
+      "n_seeds_transient": 0
+    },
+    "decoding/tt-5k-lr1e-2": {
+      "task": "decoding",
+      "config": "tt-5k-lr1e-2",
+      "seeds_found": [
+        0,
+        1,
+        2,
+        3,
+        4
+      ],
+      "tolerance": 0.1,
+      "min_peak": null,
+      "source_threshold": 0.5,
+      "seeds": {
+        "0": {
+          "induction_onset_step": null,
+          "icl_onset_step": 6000.0,
+          "final_step": 10000.0,
+          "transient": {
+            "icl_accuracy_mean": {
+              "transient": false,
+              "peak": 0.264,
+              "peak_step": 9500.0,
+              "final": 0.258,
+              "final_step": 10000.0,
+              "drop": 0.006000000000000005
+            },
+            "acc_1": {
+              "transient": false,
+              "peak": 0.77,
+              "peak_step": 9500.0,
+              "final": 0.76,
+              "final_step": 10000.0,
+              "drop": 0.010000000000000009
+            },
+            "acc_2": {
+              "transient": false,
+              "peak": 0.26,
+              "peak_step": 7500.0,
+              "final": 0.22,
+              "final_step": 10000.0,
+              "drop": 0.04000000000000001
+            },
+            "acc_3": {
+              "transient": false,
+              "peak": 0.13,
+              "peak_step": 7500.0,
+              "final": 0.08,
+              "final_step": 10000.0,
+              "drop": 0.05
+            },
+            "acc_4": {
+              "transient": false,
+              "peak": 0.17,
+              "peak_step": 6500.0,
+              "final": 0.11,
+              "final_step": 10000.0,
+              "drop": 0.06000000000000001
+            },
+            "acc_5": {
+              "transient": false,
+              "peak": 0.13,
+              "peak_step": 8000.0,
+              "final": 0.12,
+              "final_step": 10000.0,
+              "drop": 0.010000000000000009
+            }
+          },
+          "any_transient": false,
+          "onsets": {
+            "copy": {
+              "2": null,
+              "3": null,
+              "4": 7897.0,
+              "5": 7500.0
+            },
+            "match": {
+              "3": null,
+              "4": null,
+              "5": null
+            },
+            "final_sources": {
+              "2": {
+                "correct": 0.22,
+                "context": 0.17,
+                "other": 0.61
+              },
+              "3": {
+                "correct": 0.08,
+                "context": 0.36,
+                "other": 0.56
+              },
+              "4": {
+                "correct": 0.11,
+                "context": 0.32,
+                "other": 0.57
+              },
+              "5": {
+                "correct": 0.12,
+                "context": 0.44,
+                "other": 0.44
+              }
+            },
+            "answer_attention": null
+          }
+        },
+        "1": {
+          "induction_onset_step": null,
+          "icl_onset_step": 1914.0,
+          "final_step": 10000.0,
+          "transient": {
+            "icl_accuracy_mean": {
+              "transient": false,
+              "peak": 0.45199999999999996,
+              "peak_step": 6236.0,
+              "final": 0.42400000000000004,
+              "final_step": 10000.0,
+              "drop": 0.027999999999999914
+            },
+            "acc_1": {
+              "transient": false,
+              "peak": 1.0,
+              "peak_step": 5500.0,
+              "final": 1.0,
+              "final_step": 10000.0,
+              "drop": 0.0
+            },
+            "acc_2": {
+              "transient": false,
+              "peak": 0.55,
+              "peak_step": 7000.0,
+              "final": 0.5,
+              "final_step": 10000.0,
+              "drop": 0.050000000000000044
+            },
+            "acc_3": {
+              "transient": false,
+              "peak": 0.32,
+              "peak_step": 5500.0,
+              "final": 0.3,
+              "final_step": 10000.0,
+              "drop": 0.020000000000000018
+            },
+            "acc_4": {
+              "transient": false,
+              "peak": 0.25,
+              "peak_step": 3000.0,
+              "final": 0.2,
+              "final_step": 10000.0,
+              "drop": 0.04999999999999999
+            },
+            "acc_5": {
+              "transient": true,
+              "peak": 0.27,
+              "peak_step": 6236.0,
+              "final": 0.12,
+              "final_step": 10000.0,
+              "drop": 0.15000000000000002
+            }
+          },
+          "any_transient": true,
+          "onsets": {
+            "copy": {
+              "2": 1194.0,
+              "3": 1500.0,
+              "4": 1500.0,
+              "5": 1500.0
+            },
+            "match": {
+              "3": null,
+              "4": null,
+              "5": null
+            },
+            "final_sources": {
+              "2": {
+                "correct": 0.5,
+                "context": 0.42,
+                "other": 0.08
+              },
+              "3": {
+                "correct": 0.3,
+                "context": 0.63,
+                "other": 0.07
+              },
+              "4": {
+                "correct": 0.2,
+                "context": 0.66,
+                "other": 0.14
+              },
+              "5": {
+                "correct": 0.12,
+                "context": 0.64,
+                "other": 0.24
+              }
+            },
+            "answer_attention": null
+          }
+        },
+        "2": {
+          "induction_onset_step": null,
+          "icl_onset_step": 229.0,
+          "final_step": 10000.0,
+          "transient": {
+            "icl_accuracy_mean": {
+              "transient": false,
+              "peak": 0.05600000000000001,
+              "peak_step": 1512.0,
+              "final": 0.03,
+              "final_step": 10000.0,
+              "drop": 0.02600000000000001
+            },
+            "acc_1": {
+              "transient": false,
+              "peak": 0.1,
+              "peak_step": 2500.0,
+              "final": 0.04,
+              "final_step": 10000.0,
+              "drop": 0.060000000000000005
+            },
+            "acc_2": {
+              "transient": false,
+              "peak": 0.08,
+              "peak_step": 289.0,
+              "final": 0.05,
+              "final_step": 10000.0,
+              "drop": 0.03
+            },
+            "acc_3": {
+              "transient": false,
+              "peak": 0.08,
+              "peak_step": 7500.0,
+              "final": 0.01,
+              "final_step": 10000.0,
+              "drop": 0.07
+            },
+            "acc_4": {
+              "transient": false,
+              "peak": 0.1,
+              "peak_step": 1512.0,
+              "final": 0.03,
+              "final_step": 10000.0,
+              "drop": 0.07
+            },
+            "acc_5": {
+              "transient": false,
+              "peak": 0.09,
+              "peak_step": 2424.0,
+              "final": 0.02,
+              "final_step": 10000.0,
+              "drop": 0.06999999999999999
+            }
+          },
+          "any_transient": false,
+          "onsets": {
+            "copy": {
+              "2": null,
+              "3": null,
+              "4": null,
+              "5": null
+            },
+            "match": {
+              "3": null,
+              "4": null,
+              "5": null
+            },
+            "final_sources": {
+              "2": {
+                "correct": 0.05,
+                "context": 0.02,
+                "other": 0.93
+              },
+              "3": {
+                "correct": 0.01,
+                "context": 0.06,
+                "other": 0.93
+              },
+              "4": {
+                "correct": 0.03,
+                "context": 0.1,
+                "other": 0.87
+              },
+              "5": {
+                "correct": 0.02,
+                "context": 0.11,
+                "other": 0.87
+              }
+            },
+            "answer_attention": null
+          }
+        },
+        "3": {
+          "induction_onset_step": null,
+          "icl_onset_step": 2424.0,
+          "final_step": 10000.0,
+          "transient": {
+            "icl_accuracy_mean": {
+              "transient": false,
+              "peak": 0.45599999999999996,
+              "peak_step": 9500.0,
+              "final": 0.44799999999999995,
+              "final_step": 10000.0,
+              "drop": 0.008000000000000007
+            },
+            "acc_1": {
+              "transient": false,
+              "peak": 1.0,
+              "peak_step": 8500.0,
+              "final": 1.0,
+              "final_step": 10000.0,
+              "drop": 0.0
+            },
+            "acc_2": {
+              "transient": false,
+              "peak": 0.57,
+              "peak_step": 9000.0,
+              "final": 0.57,
+              "final_step": 10000.0,
+              "drop": 0.0
+            },
+            "acc_3": {
+              "transient": false,
+              "peak": 0.33,
+              "peak_step": 4924.0,
+              "final": 0.25,
+              "final_step": 10000.0,
+              "drop": 0.08000000000000002
+            },
+            "acc_4": {
+              "transient": false,
+              "peak": 0.3,
+              "peak_step": 5500.0,
+              "final": 0.27,
+              "final_step": 10000.0,
+              "drop": 0.02999999999999997
+            },
+            "acc_5": {
+              "transient": false,
+              "peak": 0.18,
+              "peak_step": 7500.0,
+              "final": 0.15,
+              "final_step": 10000.0,
+              "drop": 0.03
+            }
+          },
+          "any_transient": false,
+          "onsets": {
+            "copy": {
+              "2": 2424.0,
+              "3": 2424.0,
+              "4": 2500.0,
+              "5": 2500.0
+            },
+            "match": {
+              "3": null,
+              "4": null,
+              "5": null
+            },
+            "final_sources": {
+              "2": {
+                "correct": 0.57,
+                "context": 0.39,
+                "other": 0.04
+              },
+              "3": {
+                "correct": 0.25,
+                "context": 0.56,
+                "other": 0.19
+              },
+              "4": {
+                "correct": 0.27,
+                "context": 0.58,
+                "other": 0.15
+              },
+              "5": {
+                "correct": 0.15,
+                "context": 0.69,
+                "other": 0.16
+              }
+            },
+            "answer_attention": null
+          }
+        },
+        "4": {
+          "induction_onset_step": null,
+          "icl_onset_step": 1914.0,
+          "final_step": 10000.0,
+          "transient": {
+            "icl_accuracy_mean": {
+              "transient": false,
+              "peak": 0.454,
+              "peak_step": 9500.0,
+              "final": 0.45000000000000007,
+              "final_step": 10000.0,
+              "drop": 0.003999999999999948
+            },
+            "acc_1": {
+              "transient": false,
+              "peak": 1.0,
+              "peak_step": 5500.0,
+              "final": 1.0,
+              "final_step": 10000.0,
+              "drop": 0.0
+            },
+            "acc_2": {
+              "transient": false,
+              "peak": 0.55,
+              "peak_step": 10000.0,
+              "final": 0.55,
+              "final_step": 10000.0,
+              "drop": 0.0
+            },
+            "acc_3": {
+              "transient": false,
+              "peak": 0.34,
+              "peak_step": 7500.0,
+              "final": 0.31,
+              "final_step": 10000.0,
+              "drop": 0.030000000000000027
+            },
+            "acc_4": {
+              "transient": false,
+              "peak": 0.25,
+              "peak_step": 7897.0,
+              "final": 0.25,
+              "final_step": 10000.0,
+              "drop": 0.0
+            },
+            "acc_5": {
+              "transient": false,
+              "peak": 0.2,
+              "peak_step": 2000.0,
+              "final": 0.14,
+              "final_step": 10000.0,
+              "drop": 0.06
+            }
+          },
+          "any_transient": false,
+          "onsets": {
+            "copy": {
+              "2": 1914.0,
+              "3": 1914.0,
+              "4": 1914.0,
+              "5": 1914.0
+            },
+            "match": {
+              "3": null,
+              "4": null,
+              "5": null
+            },
+            "final_sources": {
+              "2": {
+                "correct": 0.55,
+                "context": 0.37,
+                "other": 0.08
+              },
+              "3": {
+                "correct": 0.31,
+                "context": 0.58,
+                "other": 0.11
+              },
+              "4": {
+                "correct": 0.25,
+                "context": 0.64,
+                "other": 0.11
+              },
+              "5": {
+                "correct": 0.14,
+                "context": 0.67,
+                "other": 0.19
+              }
+            },
+            "answer_attention": null
+          }
+        }
+      },
+      "mean_curve": {
+        "transient": {
+          "icl_accuracy_mean": {
+            "transient": false,
+            "peak": 0.32639999999999997,
+            "peak_step": 9500.0,
+            "final": 0.32200000000000006,
+            "final_step": 10000.0,
+            "drop": 0.004399999999999904
+          },
+          "acc_1": {
+            "transient": false,
+            "peak": 0.76,
+            "peak_step": 9500.0,
+            "final": 0.76,
+            "final_step": 10000.0,
+            "drop": 0.0
+          },
+          "acc_2": {
+            "transient": false,
+            "peak": 0.378,
+            "peak_step": 10000.0,
+            "final": 0.378,
+            "final_step": 10000.0,
+            "drop": 0.0
+          },
+          "acc_3": {
+            "transient": false,
+            "peak": 0.21200000000000002,
+            "peak_step": 7500.0,
+            "final": 0.19,
+            "final_step": 10000.0,
+            "drop": 0.02200000000000002
+          },
+          "acc_4": {
+            "transient": false,
+            "peak": 0.184,
+            "peak_step": 9500.0,
+            "final": 0.172,
+            "final_step": 10000.0,
+            "drop": 0.01200000000000001
+          },
+          "acc_5": {
+            "transient": false,
+            "peak": 0.13999999999999999,
+            "peak_step": 6236.0,
+            "final": 0.11000000000000001,
+            "final_step": 10000.0,
+            "drop": 0.02999999999999997
+          }
+        },
+        "induction_onset_step": null,
+        "icl_onset_step": 1914.0
+      },
+      "induction_onset_step": null,
+      "icl_onset_step": {
+        "mean": 2496.2,
+        "std": 2127.2010248211145,
+        "n": 5
+      },
+      "onset_steps": {
+        "copy": {
+          "2": {
+            "mean": 1844.0,
+            "std": 617.9805822192151,
+            "n": 3
+          },
+          "3": {
+            "mean": 1946.0,
+            "std": 462.83042250915184,
+            "n": 3
+          },
+          "4": {
+            "mean": 3452.75,
+            "std": 2991.102068357637,
+            "n": 4
+          },
+          "5": {
+            "mean": 3353.5,
+            "std": 2794.6107063417617,
+            "n": 4
+          }
+        },
+        "match": {
+          "3": null,
+          "4": null,
+          "5": null
+        },
+        "answer_attention": null
+      },
+      "n_seeds_transient": 1
+    },
+    "decoding/tt-9k-lr3e-3": {
+      "task": "decoding",
+      "config": "tt-9k-lr3e-3",
+      "seeds_found": [
+        0,
+        1,
+        2,
+        3,
+        4
+      ],
+      "tolerance": 0.1,
+      "min_peak": null,
+      "source_threshold": 0.5,
+      "seeds": {
+        "0": {
+          "induction_onset_step": null,
+          "icl_onset_step": 2424.0,
+          "final_step": 10000.0,
+          "transient": {
+            "icl_accuracy_mean": {
+              "transient": false,
+              "peak": 0.454,
+              "peak_step": 4924.0,
+              "final": 0.42800000000000005,
+              "final_step": 10000.0,
+              "drop": 0.025999999999999968
+            },
+            "acc_1": {
+              "transient": false,
+              "peak": 1.0,
+              "peak_step": 3888.0,
+              "final": 1.0,
+              "final_step": 10000.0,
+              "drop": 0.0
+            },
+            "acc_2": {
+              "transient": false,
+              "peak": 0.55,
+              "peak_step": 7500.0,
+              "final": 0.51,
+              "final_step": 10000.0,
+              "drop": 0.040000000000000036
+            },
+            "acc_3": {
+              "transient": false,
+              "peak": 0.38,
+              "peak_step": 3888.0,
+              "final": 0.28,
+              "final_step": 10000.0,
+              "drop": 0.09999999999999998
+            },
+            "acc_4": {
+              "transient": false,
+              "peak": 0.27,
+              "peak_step": 3500.0,
+              "final": 0.21,
+              "final_step": 10000.0,
+              "drop": 0.060000000000000026
+            },
+            "acc_5": {
+              "transient": false,
+              "peak": 0.21,
+              "peak_step": 3000.0,
+              "final": 0.14,
+              "final_step": 10000.0,
+              "drop": 0.06999999999999998
+            }
+          },
+          "any_transient": false,
+          "onsets": {
+            "copy": {
+              "2": 2000.0,
+              "3": 2424.0,
+              "4": 2424.0,
+              "5": 2424.0
+            },
+            "match": {
+              "3": null,
+              "4": null,
+              "5": null
+            },
+            "final_sources": {
+              "2": {
+                "correct": 0.51,
+                "context": 0.45,
+                "other": 0.04
+              },
+              "3": {
+                "correct": 0.28,
+                "context": 0.69,
+                "other": 0.03
+              },
+              "4": {
+                "correct": 0.21,
+                "context": 0.72,
+                "other": 0.07
+              },
+              "5": {
+                "correct": 0.14,
+                "context": 0.8,
+                "other": 0.06
+              }
+            },
+            "answer_attention": null
+          }
+        },
+        "1": {
+          "induction_onset_step": null,
+          "icl_onset_step": 2500.0,
+          "final_step": 10000.0,
+          "transient": {
+            "icl_accuracy_mean": {
+              "transient": false,
+              "peak": 0.43800000000000006,
+              "peak_step": 7500.0,
+              "final": 0.43,
+              "final_step": 10000.0,
+              "drop": 0.008000000000000063
+            },
+            "acc_1": {
+              "transient": false,
+              "peak": 1.0,
+              "peak_step": 4924.0,
+              "final": 1.0,
+              "final_step": 10000.0,
+              "drop": 0.0
+            },
+            "acc_2": {
+              "transient": false,
+              "peak": 0.56,
+              "peak_step": 9500.0,
+              "final": 0.55,
+              "final_step": 10000.0,
+              "drop": 0.010000000000000009
+            },
+            "acc_3": {
+              "transient": false,
+              "peak": 0.34,
+              "peak_step": 7500.0,
+              "final": 0.3,
+              "final_step": 10000.0,
+              "drop": 0.040000000000000036
+            },
+            "acc_4": {
+              "transient": false,
+              "peak": 0.21,
+              "peak_step": 4924.0,
+              "final": 0.17,
+              "final_step": 10000.0,
+              "drop": 0.03999999999999998
+            },
+            "acc_5": {
+              "transient": false,
+              "peak": 0.17,
+              "peak_step": 4000.0,
+              "final": 0.13,
+              "final_step": 10000.0,
+              "drop": 0.04000000000000001
+            }
+          },
+          "any_transient": false,
+          "onsets": {
+            "copy": {
+              "2": 2500.0,
+              "3": 3000.0,
+              "4": 3000.0,
+              "5": 3000.0
+            },
+            "match": {
+              "3": null,
+              "4": null,
+              "5": null
+            },
+            "final_sources": {
+              "2": {
+                "correct": 0.55,
+                "context": 0.36,
+                "other": 0.09
+              },
+              "3": {
+                "correct": 0.3,
+                "context": 0.61,
+                "other": 0.09
+              },
+              "4": {
+                "correct": 0.17,
+                "context": 0.53,
+                "other": 0.3
+              },
+              "5": {
+                "correct": 0.13,
+                "context": 0.67,
+                "other": 0.2
+              }
+            },
+            "answer_attention": null
+          }
+        },
+        "2": {
+          "induction_onset_step": null,
+          "icl_onset_step": 2424.0,
+          "final_step": 10000.0,
+          "transient": {
+            "icl_accuracy_mean": {
+              "transient": false,
+              "peak": 0.462,
+              "peak_step": 6000.0,
+              "final": 0.45,
+              "final_step": 10000.0,
+              "drop": 0.01200000000000001
+            },
+            "acc_1": {
+              "transient": false,
+              "peak": 1.0,
+              "peak_step": 4000.0,
+              "final": 1.0,
+              "final_step": 10000.0,
+              "drop": 0.0
+            },
+            "acc_2": {
+              "transient": false,
+              "peak": 0.56,
+              "peak_step": 5500.0,
+              "final": 0.51,
+              "final_step": 10000.0,
+              "drop": 0.050000000000000044
+            },
+            "acc_3": {
+              "transient": false,
+              "peak": 0.34,
+              "peak_step": 7897.0,
+              "final": 0.34,
+              "final_step": 10000.0,
+              "drop": 0.0
+            },
+            "acc_4": {
+              "transient": false,
+              "peak": 0.37,
+              "peak_step": 4924.0,
+              "final": 0.29,
+              "final_step": 10000.0,
+              "drop": 0.08000000000000002
+            },
+            "acc_5": {
+              "transient": false,
+              "peak": 0.19,
+              "peak_step": 3070.0,
+              "final": 0.11,
+              "final_step": 10000.0,
+              "drop": 0.08
+            }
+          },
+          "any_transient": false,
+          "onsets": {
+            "copy": {
+              "2": 2424.0,
+              "3": 2424.0,
+              "4": 2424.0,
+              "5": 2424.0
+            },
+            "match": {
+              "3": null,
+              "4": null,
+              "5": null
+            },
+            "final_sources": {
+              "2": {
+                "correct": 0.51,
+                "context": 0.47,
+                "other": 0.02
+              },
+              "3": {
+                "correct": 0.34,
+                "context": 0.63,
+                "other": 0.03
+              },
+              "4": {
+                "correct": 0.29,
+                "context": 0.66,
+                "other": 0.05
+              },
+              "5": {
+                "correct": 0.11,
+                "context": 0.8,
+                "other": 0.09
+              }
+            },
+            "answer_attention": null
+          }
+        },
+        "3": {
+          "induction_onset_step": null,
+          "icl_onset_step": 2000.0,
+          "final_step": 10000.0,
+          "transient": {
+            "icl_accuracy_mean": {
+              "transient": false,
+              "peak": 0.45000000000000007,
+              "peak_step": 5000.0,
+              "final": 0.44600000000000006,
+              "final_step": 10000.0,
+              "drop": 0.0040000000000000036
+            },
+            "acc_1": {
+              "transient": false,
+              "peak": 1.0,
+              "peak_step": 6000.0,
+              "final": 1.0,
+              "final_step": 10000.0,
+              "drop": 0.0
+            },
+            "acc_2": {
+              "transient": false,
+              "peak": 0.57,
+              "peak_step": 9000.0,
+              "final": 0.56,
+              "final_step": 10000.0,
+              "drop": 0.009999999999999898
+            },
+            "acc_3": {
+              "transient": false,
+              "peak": 0.34,
+              "peak_step": 5000.0,
+              "final": 0.3,
+              "final_step": 10000.0,
+              "drop": 0.040000000000000036
+            },
+            "acc_4": {
+              "transient": false,
+              "peak": 0.29,
+              "peak_step": 4000.0,
+              "final": 0.21,
+              "final_step": 10000.0,
+              "drop": 0.07999999999999999
+            },
+            "acc_5": {
+              "transient": false,
+              "peak": 0.21,
+              "peak_step": 7500.0,
+              "final": 0.16,
+              "final_step": 10000.0,
+              "drop": 0.04999999999999999
+            }
+          },
+          "any_transient": false,
+          "onsets": {
+            "copy": {
+              "2": 1914.0,
+              "3": 2424.0,
+              "4": 3000.0,
+              "5": 3000.0
+            },
+            "match": {
+              "3": null,
+              "4": null,
+              "5": null
+            },
+            "final_sources": {
+              "2": {
+                "correct": 0.56,
+                "context": 0.42,
+                "other": 0.02
+              },
+              "3": {
+                "correct": 0.3,
+                "context": 0.64,
+                "other": 0.06
+              },
+              "4": {
+                "correct": 0.21,
+                "context": 0.69,
+                "other": 0.1
+              },
+              "5": {
+                "correct": 0.16,
+                "context": 0.73,
+                "other": 0.11
+              }
+            },
+            "answer_attention": null
+          }
+        },
+        "4": {
+          "induction_onset_step": null,
+          "icl_onset_step": 3000.0,
+          "final_step": 10000.0,
+          "transient": {
+            "icl_accuracy_mean": {
+              "transient": false,
+              "peak": 0.41,
+              "peak_step": 9500.0,
+              "final": 0.41,
+              "final_step": 10000.0,
+              "drop": 0.0
+            },
+            "acc_1": {
+              "transient": false,
+              "peak": 1.0,
+              "peak_step": 6236.0,
+              "final": 1.0,
+              "final_step": 10000.0,
+              "drop": 0.0
+            },
+            "acc_2": {
+              "transient": false,
+              "peak": 0.48,
+              "peak_step": 4000.0,
+              "final": 0.44,
+              "final_step": 10000.0,
+              "drop": 0.03999999999999998
+            },
+            "acc_3": {
+              "transient": false,
+              "peak": 0.33,
+              "peak_step": 7000.0,
+              "final": 0.31,
+              "final_step": 10000.0,
+              "drop": 0.020000000000000018
+            },
+            "acc_4": {
+              "transient": false,
+              "peak": 0.2,
+              "peak_step": 7000.0,
+              "final": 0.18,
+              "final_step": 10000.0,
+              "drop": 0.020000000000000018
+            },
+            "acc_5": {
+              "transient": false,
+              "peak": 0.15,
+              "peak_step": 3500.0,
+              "final": 0.12,
+              "final_step": 10000.0,
+              "drop": 0.03
+            }
+          },
+          "any_transient": false,
+          "onsets": {
+            "copy": {
+              "2": 3000.0,
+              "3": 3000.0,
+              "4": 3070.0,
+              "5": 4000.0
+            },
+            "match": {
+              "3": null,
+              "4": null,
+              "5": null
+            },
+            "final_sources": {
+              "2": {
+                "correct": 0.44,
+                "context": 0.41,
+                "other": 0.15
+              },
+              "3": {
+                "correct": 0.31,
+                "context": 0.55,
+                "other": 0.14
+              },
+              "4": {
+                "correct": 0.18,
+                "context": 0.65,
+                "other": 0.17
+              },
+              "5": {
+                "correct": 0.12,
+                "context": 0.61,
+                "other": 0.27
+              }
+            },
+            "answer_attention": null
+          }
+        }
+      },
+      "mean_curve": {
+        "transient": {
+          "icl_accuracy_mean": {
+            "transient": false,
+            "peak": 0.4328,
+            "peak_step": 10000.0,
+            "final": 0.4328,
+            "final_step": 10000.0,
+            "drop": 0.0
+          },
+          "acc_1": {
+            "transient": false,
+            "peak": 1.0,
+            "peak_step": 6236.0,
+            "final": 1.0,
+            "final_step": 10000.0,
+            "drop": 0.0
+          },
+          "acc_2": {
+            "transient": false,
+            "peak": 0.516,
+            "peak_step": 9500.0,
+            "final": 0.514,
+            "final_step": 10000.0,
+            "drop": 0.0020000000000000018
+          },
+          "acc_3": {
+            "transient": false,
+            "peak": 0.314,
+            "peak_step": 7897.0,
+            "final": 0.30600000000000005,
+            "final_step": 10000.0,
+            "drop": 0.007999999999999952
+          },
+          "acc_4": {
+            "transient": false,
+            "peak": 0.246,
+            "peak_step": 4924.0,
+            "final": 0.21199999999999997,
+            "final_step": 10000.0,
+            "drop": 0.03400000000000003
+          },
+          "acc_5": {
+            "transient": false,
+            "peak": 0.152,
+            "peak_step": 4924.0,
+            "final": 0.132,
+            "final_step": 10000.0,
+            "drop": 0.01999999999999999
+          }
+        },
+        "induction_onset_step": null,
+        "icl_onset_step": 2424.0
+      },
+      "induction_onset_step": null,
+      "icl_onset_step": {
+        "mean": 2469.6,
+        "std": 355.9955055896071,
+        "n": 5
+      },
+      "onset_steps": {
+        "copy": {
+          "2": {
+            "mean": 2367.6,
+            "std": 436.3264832668308,
+            "n": 5
+          },
+          "3": {
+            "mean": 2654.4,
+            "std": 315.4881931229757,
+            "n": 5
+          },
+          "4": {
+            "mean": 2783.6,
+            "std": 329.5099391520687,
+            "n": 5
+          },
+          "5": {
+            "mean": 2969.6,
+            "std": 643.997515523158,
+            "n": 5
+          }
+        },
+        "match": {
+          "3": null,
+          "4": null,
+          "5": null
+        },
+        "answer_attention": null
+      },
+      "n_seeds_transient": 0
+    },
+    "decoding/tt-14k-lr3e-3": {
+      "task": "decoding",
+      "config": "tt-14k-lr3e-3",
+      "seeds_found": [
+        0,
+        1,
+        2,
+        3,
+        4
+      ],
+      "tolerance": 0.1,
+      "min_peak": null,
+      "source_threshold": 0.5,
+      "seeds": {
+        "0": {
+          "induction_onset_step": null,
+          "icl_onset_step": 1500.0,
+          "final_step": 10000.0,
+          "transient": {
+            "icl_accuracy_mean": {
+              "transient": false,
+              "peak": 0.49399999999999994,
+              "peak_step": 4500.0,
+              "final": 0.4579999999999999,
+              "final_step": 10000.0,
+              "drop": 0.03600000000000003
+            },
+            "acc_1": {
+              "transient": false,
+              "peak": 1.0,
+              "peak_step": 3000.0,
+              "final": 1.0,
+              "final_step": 10000.0,
+              "drop": 0.0
+            },
+            "acc_2": {
+              "transient": false,
+              "peak": 0.57,
+              "peak_step": 4500.0,
+              "final": 0.49,
+              "final_step": 10000.0,
+              "drop": 0.07999999999999996
+            },
+            "acc_3": {
+              "transient": false,
+              "peak": 0.46,
+              "peak_step": 5500.0,
+              "final": 0.37,
+              "final_step": 10000.0,
+              "drop": 0.09000000000000002
+            },
+            "acc_4": {
+              "transient": false,
+              "peak": 0.31,
+              "peak_step": 3000.0,
+              "final": 0.24,
+              "final_step": 10000.0,
+              "drop": 0.07
+            },
+            "acc_5": {
+              "transient": false,
+              "peak": 0.28,
+              "peak_step": 4500.0,
+              "final": 0.19,
+              "final_step": 10000.0,
+              "drop": 0.09000000000000002
+            }
+          },
+          "any_transient": false,
+          "onsets": {
+            "copy": {
+              "2": 1194.0,
+              "3": 1194.0,
+              "4": 1194.0,
+              "5": 1194.0
+            },
+            "match": {
+              "3": null,
+              "4": null,
+              "5": null
+            },
+            "final_sources": {
+              "2": {
+                "correct": 0.49,
+                "context": 0.5,
+                "other": 0.01
+              },
+              "3": {
+                "correct": 0.37,
+                "context": 0.63,
+                "other": 0.0
+              },
+              "4": {
+                "correct": 0.24,
+                "context": 0.76,
+                "other": 0.0
+              },
+              "5": {
+                "correct": 0.19,
+                "context": 0.81,
+                "other": 0.0
+              }
+            },
+            "answer_attention": null
+          }
+        },
+        "1": {
+          "induction_onset_step": null,
+          "icl_onset_step": 1194.0,
+          "final_step": 10000.0,
+          "transient": {
+            "icl_accuracy_mean": {
+              "transient": false,
+              "peak": 0.48599999999999993,
+              "peak_step": 6000.0,
+              "final": 0.45,
+              "final_step": 10000.0,
+              "drop": 0.03599999999999992
+            },
+            "acc_1": {
+              "transient": false,
+              "peak": 1.0,
+              "peak_step": 3000.0,
+              "final": 1.0,
+              "final_step": 10000.0,
+              "drop": 0.0
+            },
+            "acc_2": {
+              "transient": false,
+              "peak": 0.57,
+              "peak_step": 6000.0,
+              "final": 0.48,
+              "final_step": 10000.0,
+              "drop": 0.08999999999999997
+            },
+            "acc_3": {
+              "transient": false,
+              "peak": 0.44,
+              "peak_step": 7500.0,
+              "final": 0.35,
+              "final_step": 10000.0,
+              "drop": 0.09000000000000002
+            },
+            "acc_4": {
+              "transient": false,
+              "peak": 0.37,
+              "peak_step": 2500.0,
+              "final": 0.27,
+              "final_step": 10000.0,
+              "drop": 0.09999999999999998
+            },
+            "acc_5": {
+              "transient": false,
+              "peak": 0.24,
+              "peak_step": 6000.0,
+              "final": 0.15,
+              "final_step": 10000.0,
+              "drop": 0.09
+            }
+          },
+          "any_transient": false,
+          "onsets": {
+            "copy": {
+              "2": 1194.0,
+              "3": 1194.0,
+              "4": 1194.0,
+              "5": 1194.0
+            },
+            "match": {
+              "3": null,
+              "4": null,
+              "5": null
+            },
+            "final_sources": {
+              "2": {
+                "correct": 0.48,
+                "context": 0.52,
+                "other": 0.0
+              },
+              "3": {
+                "correct": 0.35,
+                "context": 0.65,
+                "other": 0.0
+              },
+              "4": {
+                "correct": 0.27,
+                "context": 0.73,
+                "other": 0.0
+              },
+              "5": {
+                "correct": 0.15,
+                "context": 0.85,
+                "other": 0.0
+              }
+            },
+            "answer_attention": null
+          }
+        },
+        "2": {
+          "induction_onset_step": null,
+          "icl_onset_step": 1500.0,
+          "final_step": 10000.0,
+          "transient": {
+            "icl_accuracy_mean": {
+              "transient": false,
+              "peak": 0.484,
+              "peak_step": 2500.0,
+              "final": 0.442,
+              "final_step": 10000.0,
+              "drop": 0.04199999999999998
+            },
+            "acc_1": {
+              "transient": false,
+              "peak": 1.0,
+              "peak_step": 2424.0,
+              "final": 1.0,
+              "final_step": 10000.0,
+              "drop": 0.0
+            },
+            "acc_2": {
+              "transient": false,
+              "peak": 0.62,
+              "peak_step": 7000.0,
+              "final": 0.52,
+              "final_step": 10000.0,
+              "drop": 0.09999999999999998
+            },
+            "acc_3": {
+              "transient": false,
+              "peak": 0.36,
+              "peak_step": 3888.0,
+              "final": 0.27,
+              "final_step": 10000.0,
+              "drop": 0.08999999999999997
+            },
+            "acc_4": {
+              "transient": true,
+              "peak": 0.37,
+              "peak_step": 2500.0,
+              "final": 0.26,
+              "final_step": 10000.0,
+              "drop": 0.10999999999999999
+            },
+            "acc_5": {
+              "transient": false,
+              "peak": 0.24,
+              "peak_step": 2500.0,
+              "final": 0.16,
+              "final_step": 10000.0,
+              "drop": 0.07999999999999999
+            }
+          },
+          "any_transient": true,
+          "onsets": {
+            "copy": {
+              "2": 1500.0,
+              "3": 1500.0,
+              "4": 1500.0,
+              "5": 1500.0
+            },
+            "match": {
+              "3": null,
+              "4": null,
+              "5": null
+            },
+            "final_sources": {
+              "2": {
+                "correct": 0.52,
+                "context": 0.48,
+                "other": 0.0
+              },
+              "3": {
+                "correct": 0.27,
+                "context": 0.73,
+                "other": 0.0
+              },
+              "4": {
+                "correct": 0.26,
+                "context": 0.74,
+                "other": 0.0
+              },
+              "5": {
+                "correct": 0.16,
+                "context": 0.84,
+                "other": 0.0
+              }
+            },
+            "answer_attention": null
+          }
+        },
+        "3": {
+          "induction_onset_step": null,
+          "icl_onset_step": 1500.0,
+          "final_step": 10000.0,
+          "transient": {
+            "icl_accuracy_mean": {
+              "transient": false,
+              "peak": 0.488,
+              "peak_step": 8000.0,
+              "final": 0.47400000000000003,
+              "final_step": 10000.0,
+              "drop": 0.013999999999999957
+            },
+            "acc_1": {
+              "transient": false,
+              "peak": 1.0,
+              "peak_step": 3000.0,
+              "final": 1.0,
+              "final_step": 10000.0,
+              "drop": 0.0
+            },
+            "acc_2": {
+              "transient": false,
+              "peak": 0.54,
+              "peak_step": 9000.0,
+              "final": 0.51,
+              "final_step": 10000.0,
+              "drop": 0.030000000000000027
+            },
+            "acc_3": {
+              "transient": false,
+              "peak": 0.4,
+              "peak_step": 2424.0,
+              "final": 0.34,
+              "final_step": 10000.0,
+              "drop": 0.06
+            },
+            "acc_4": {
+              "transient": false,
+              "peak": 0.36,
+              "peak_step": 4500.0,
+              "final": 0.34,
+              "final_step": 10000.0,
+              "drop": 0.019999999999999962
+            },
+            "acc_5": {
+              "transient": false,
+              "peak": 0.24,
+              "peak_step": 2500.0,
+              "final": 0.18,
+              "final_step": 10000.0,
+              "drop": 0.06
+            }
+          },
+          "any_transient": false,
+          "onsets": {
+            "copy": {
+              "2": 1500.0,
+              "3": 1500.0,
+              "4": 1500.0,
+              "5": 1500.0
+            },
+            "match": {
+              "3": null,
+              "4": null,
+              "5": null
+            },
+            "final_sources": {
+              "2": {
+                "correct": 0.51,
+                "context": 0.49,
+                "other": 0.0
+              },
+              "3": {
+                "correct": 0.34,
+                "context": 0.66,
+                "other": 0.0
+              },
+              "4": {
+                "correct": 0.34,
+                "context": 0.65,
+                "other": 0.01
+              },
+              "5": {
+                "correct": 0.18,
+                "context": 0.81,
+                "other": 0.01
+              }
+            },
+            "answer_attention": null
+          }
+        },
+        "4": {
+          "induction_onset_step": null,
+          "icl_onset_step": 1500.0,
+          "final_step": 10000.0,
+          "transient": {
+            "icl_accuracy_mean": {
+              "transient": false,
+              "peak": 0.47800000000000004,
+              "peak_step": 3500.0,
+              "final": 0.45000000000000007,
+              "final_step": 10000.0,
+              "drop": 0.02799999999999997
+            },
+            "acc_1": {
+              "transient": false,
+              "peak": 1.0,
+              "peak_step": 2424.0,
+              "final": 1.0,
+              "final_step": 10000.0,
+              "drop": 0.0
+            },
+            "acc_2": {
+              "transient": false,
+              "peak": 0.6,
+              "peak_step": 4000.0,
+              "final": 0.53,
+              "final_step": 10000.0,
+              "drop": 0.06999999999999995
+            },
+            "acc_3": {
+              "transient": true,
+              "peak": 0.42,
+              "peak_step": 3500.0,
+              "final": 0.29,
+              "final_step": 10000.0,
+              "drop": 0.13
+            },
+            "acc_4": {
+              "transient": false,
+              "peak": 0.33,
+              "peak_step": 6500.0,
+              "final": 0.23,
+              "final_step": 10000.0,
+              "drop": 0.1
+            },
+            "acc_5": {
+              "transient": false,
+              "peak": 0.24,
+              "peak_step": 4924.0,
+              "final": 0.2,
+              "final_step": 10000.0,
+              "drop": 0.03999999999999998
+            }
+          },
+          "any_transient": true,
+          "onsets": {
+            "copy": {
+              "2": 1500.0,
+              "3": 1512.0,
+              "4": 1512.0,
+              "5": 1500.0
+            },
+            "match": {
+              "3": null,
+              "4": null,
+              "5": null
+            },
+            "final_sources": {
+              "2": {
+                "correct": 0.53,
+                "context": 0.47,
+                "other": 0.0
+              },
+              "3": {
+                "correct": 0.29,
+                "context": 0.71,
+                "other": 0.0
+              },
+              "4": {
+                "correct": 0.23,
+                "context": 0.77,
+                "other": 0.0
+              },
+              "5": {
+                "correct": 0.2,
+                "context": 0.8,
+                "other": 0.0
+              }
+            },
+            "answer_attention": null
+          }
+        }
+      },
+      "mean_curve": {
+        "transient": {
+          "icl_accuracy_mean": {
+            "transient": false,
+            "peak": 0.4692,
+            "peak_step": 4500.0,
+            "final": 0.4548,
+            "final_step": 10000.0,
+            "drop": 0.014400000000000024
+          },
+          "acc_1": {
+            "transient": false,
+            "peak": 1.0,
+            "peak_step": 3000.0,
+            "final": 1.0,
+            "final_step": 10000.0,
+            "drop": 0.0
+          },
+          "acc_2": {
+            "transient": false,
+            "peak": 0.522,
+            "peak_step": 7000.0,
+            "final": 0.506,
+            "final_step": 10000.0,
+            "drop": 0.016000000000000014
+          },
+          "acc_3": {
+            "transient": false,
+            "peak": 0.378,
+            "peak_step": 5500.0,
+            "final": 0.324,
+            "final_step": 10000.0,
+            "drop": 0.05399999999999999
+          },
+          "acc_4": {
+            "transient": false,
+            "peak": 0.29600000000000004,
+            "peak_step": 4500.0,
+            "final": 0.268,
+            "final_step": 10000.0,
+            "drop": 0.028000000000000025
+          },
+          "acc_5": {
+            "transient": false,
+            "peak": 0.21399999999999997,
+            "peak_step": 2500.0,
+            "final": 0.176,
+            "final_step": 10000.0,
+            "drop": 0.03799999999999998
+          }
+        },
+        "induction_onset_step": null,
+        "icl_onset_step": 1500.0
+      },
+      "induction_onset_step": null,
+      "icl_onset_step": {
+        "mean": 1438.8,
+        "std": 136.8473602229871,
+        "n": 5
+      },
+      "onset_steps": {
+        "copy": {
+          "2": {
+            "mean": 1377.6,
+            "std": 167.60310259658084,
+            "n": 5
+          },
+          "3": {
+            "mean": 1380.0,
+            "std": 169.8646520027048,
+            "n": 5
+          },
+          "4": {
+            "mean": 1380.0,
+            "std": 169.8646520027048,
+            "n": 5
+          },
+          "5": {
+            "mean": 1377.6,
+            "std": 167.60310259658084,
+            "n": 5
+          }
+        },
+        "match": {
+          "3": null,
+          "4": null,
+          "5": null
+        },
+        "answer_attention": null
+      },
+      "n_seeds_transient": 2
+    },
+    "decoding/tt-26k-lr3e-3": {
+      "task": "decoding",
+      "config": "tt-26k-lr3e-3",
+      "seeds_found": [
+        0,
+        1,
+        2,
+        3,
+        4
+      ],
+      "tolerance": 0.1,
+      "min_peak": null,
+      "source_threshold": 0.5,
+      "seeds": {
+        "0": {
+          "induction_onset_step": null,
+          "icl_onset_step": 1194.0,
+          "final_step": 10000.0,
+          "transient": {
+            "icl_accuracy_mean": {
+              "transient": false,
+              "peak": 0.736,
+              "peak_step": 9500.0,
+              "final": 0.73,
+              "final_step": 10000.0,
+              "drop": 0.006000000000000005
+            },
+            "acc_1": {
+              "transient": false,
+              "peak": 1.0,
+              "peak_step": 1512.0,
+              "final": 1.0,
+              "final_step": 10000.0,
+              "drop": 0.0
+            },
+            "acc_2": {
+              "transient": false,
+              "peak": 0.98,
+              "peak_step": 9500.0,
+              "final": 0.97,
+              "final_step": 10000.0,
+              "drop": 0.010000000000000009
+            },
+            "acc_3": {
+              "transient": false,
+              "peak": 0.7,
+              "peak_step": 9500.0,
+              "final": 0.68,
+              "final_step": 10000.0,
+              "drop": 0.019999999999999907
+            },
+            "acc_4": {
+              "transient": false,
+              "peak": 0.51,
+              "peak_step": 9000.0,
+              "final": 0.5,
+              "final_step": 10000.0,
+              "drop": 0.010000000000000009
+            },
+            "acc_5": {
+              "transient": false,
+              "peak": 0.51,
+              "peak_step": 9000.0,
+              "final": 0.5,
+              "final_step": 10000.0,
+              "drop": 0.010000000000000009
+            }
+          },
+          "any_transient": false,
+          "onsets": {
+            "copy": {
+              "2": 1000.0,
+              "3": 1000.0,
+              "4": 1000.0,
+              "5": 943.0
+            },
+            "match": {
+              "3": 6236.0,
+              "4": 8000.0,
+              "5": 8500.0
+            },
+            "final_sources": {
+              "2": {
+                "correct": 0.97,
+                "context": 0.03,
+                "other": 0.0
+              },
+              "3": {
+                "correct": 0.68,
+                "context": 0.32,
+                "other": 0.0
+              },
+              "4": {
+                "correct": 0.5,
+                "context": 0.5,
+                "other": 0.0
+              },
+              "5": {
+                "correct": 0.5,
+                "context": 0.5,
+                "other": 0.0
+              }
+            },
+            "answer_attention": null
+          }
+        },
+        "1": {
+          "induction_onset_step": null,
+          "icl_onset_step": 1000.0,
+          "final_step": 10000.0,
+          "transient": {
+            "icl_accuracy_mean": {
+              "transient": false,
+              "peak": 0.49800000000000005,
+              "peak_step": 6000.0,
+              "final": 0.48600000000000004,
+              "final_step": 10000.0,
+              "drop": 0.01200000000000001
+            },
+            "acc_1": {
+              "transient": false,
+              "peak": 1.0,
+              "peak_step": 1500.0,
+              "final": 1.0,
+              "final_step": 10000.0,
+              "drop": 0.0
+            },
+            "acc_2": {
+              "transient": false,
+              "peak": 0.58,
+              "peak_step": 6000.0,
+              "final": 0.54,
+              "final_step": 10000.0,
+              "drop": 0.039999999999999925
+            },
+            "acc_3": {
+              "transient": false,
+              "peak": 0.36,
+              "peak_step": 3888.0,
+              "final": 0.35,
+              "final_step": 10000.0,
+              "drop": 0.010000000000000009
+            },
+            "acc_4": {
+              "transient": false,
+              "peak": 0.37,
+              "peak_step": 5500.0,
+              "final": 0.33,
+              "final_step": 10000.0,
+              "drop": 0.03999999999999998
+            },
+            "acc_5": {
+              "transient": false,
+              "peak": 0.27,
+              "peak_step": 6000.0,
+              "final": 0.21,
+              "final_step": 10000.0,
+              "drop": 0.060000000000000026
+            }
+          },
+          "any_transient": false,
+          "onsets": {
+            "copy": {
+              "2": 1000.0,
+              "3": 1000.0,
+              "4": 1000.0,
+              "5": 1000.0
+            },
+            "match": {
+              "3": null,
+              "4": null,
+              "5": null
+            },
+            "final_sources": {
+              "2": {
+                "correct": 0.54,
+                "context": 0.46,
+                "other": 0.0
+              },
+              "3": {
+                "correct": 0.35,
+                "context": 0.65,
+                "other": 0.0
+              },
+              "4": {
+                "correct": 0.33,
+                "context": 0.67,
+                "other": 0.0
+              },
+              "5": {
+                "correct": 0.21,
+                "context": 0.79,
+                "other": 0.0
+              }
+            },
+            "answer_attention": null
+          }
+        },
+        "2": {
+          "induction_onset_step": null,
+          "icl_onset_step": 943.0,
+          "final_step": 10000.0,
+          "transient": {
+            "icl_accuracy_mean": {
+              "transient": false,
+              "peak": 0.49399999999999994,
+              "peak_step": 7500.0,
+              "final": 0.48,
+              "final_step": 10000.0,
+              "drop": 0.013999999999999957
+            },
+            "acc_1": {
+              "transient": false,
+              "peak": 1.0,
+              "peak_step": 1500.0,
+              "final": 1.0,
+              "final_step": 10000.0,
+              "drop": 0.0
+            },
+            "acc_2": {
+              "transient": false,
+              "peak": 0.58,
+              "peak_step": 1914.0,
+              "final": 0.5,
+              "final_step": 10000.0,
+              "drop": 0.07999999999999996
+            },
+            "acc_3": {
+              "transient": false,
+              "peak": 0.45,
+              "peak_step": 3888.0,
+              "final": 0.36,
+              "final_step": 10000.0,
+              "drop": 0.09000000000000002
+            },
+            "acc_4": {
+              "transient": false,
+              "peak": 0.33,
+              "peak_step": 6500.0,
+              "final": 0.29,
+              "final_step": 10000.0,
+              "drop": 0.040000000000000036
+            },
+            "acc_5": {
+              "transient": false,
+              "peak": 0.29,
+              "peak_step": 8000.0,
+              "final": 0.25,
+              "final_step": 10000.0,
+              "drop": 0.03999999999999998
+            }
+          },
+          "any_transient": false,
+          "onsets": {
+            "copy": {
+              "2": 943.0,
+              "3": 943.0,
+              "4": 943.0,
+              "5": 943.0
+            },
+            "match": {
+              "3": null,
+              "4": null,
+              "5": null
+            },
+            "final_sources": {
+              "2": {
+                "correct": 0.5,
+                "context": 0.5,
+                "other": 0.0
+              },
+              "3": {
+                "correct": 0.36,
+                "context": 0.64,
+                "other": 0.0
+              },
+              "4": {
+                "correct": 0.29,
+                "context": 0.71,
+                "other": 0.0
+              },
+              "5": {
+                "correct": 0.25,
+                "context": 0.75,
+                "other": 0.0
+              }
+            },
+            "answer_attention": null
+          }
+        },
+        "3": {
+          "induction_onset_step": null,
+          "icl_onset_step": 1000.0,
+          "final_step": 10000.0,
+          "transient": {
+            "icl_accuracy_mean": {
+              "transient": false,
+              "peak": 0.502,
+              "peak_step": 2000.0,
+              "final": 0.4499999999999999,
+              "final_step": 10000.0,
+              "drop": 0.0520000000000001
+            },
+            "acc_1": {
+              "transient": false,
+              "peak": 1.0,
+              "peak_step": 1914.0,
+              "final": 1.0,
+              "final_step": 10000.0,
+              "drop": 0.0
+            },
+            "acc_2": {
+              "transient": true,
+              "peak": 0.59,
+              "peak_step": 2000.0,
+              "final": 0.42,
+              "final_step": 10000.0,
+              "drop": 0.16999999999999998
+            },
+            "acc_3": {
+              "transient": false,
+              "peak": 0.42,
+              "peak_step": 9500.0,
+              "final": 0.4,
+              "final_step": 10000.0,
+              "drop": 0.019999999999999962
+            },
+            "acc_4": {
+              "transient": true,
+              "peak": 0.38,
+              "peak_step": 1500.0,
+              "final": 0.24,
+              "final_step": 10000.0,
+              "drop": 0.14
+            },
+            "acc_5": {
+              "transient": false,
+              "peak": 0.22,
+              "peak_step": 7000.0,
+              "final": 0.19,
+              "final_step": 10000.0,
+              "drop": 0.03
+            }
+          },
+          "any_transient": true,
+          "onsets": {
+            "copy": {
+              "2": 1000.0,
+              "3": 1000.0,
+              "4": 1000.0,
+              "5": 1000.0
+            },
+            "match": {
+              "3": null,
+              "4": null,
+              "5": null
+            },
+            "final_sources": {
+              "2": {
+                "correct": 0.42,
+                "context": 0.58,
+                "other": 0.0
+              },
+              "3": {
+                "correct": 0.4,
+                "context": 0.6,
+                "other": 0.0
+              },
+              "4": {
+                "correct": 0.24,
+                "context": 0.76,
+                "other": 0.0
+              },
+              "5": {
+                "correct": 0.19,
+                "context": 0.81,
+                "other": 0.0
+              }
+            },
+            "answer_attention": null
+          }
+        },
+        "4": {
+          "induction_onset_step": null,
+          "icl_onset_step": 1194.0,
+          "final_step": 10000.0,
+          "transient": {
+            "icl_accuracy_mean": {
+              "transient": false,
+              "peak": 0.49000000000000005,
+              "peak_step": 10000.0,
+              "final": 0.49000000000000005,
+              "final_step": 10000.0,
+              "drop": 0.0
+            },
+            "acc_1": {
+              "transient": false,
+              "peak": 1.0,
+              "peak_step": 1914.0,
+              "final": 1.0,
+              "final_step": 10000.0,
+              "drop": 0.0
+            },
+            "acc_2": {
+              "transient": false,
+              "peak": 0.6,
+              "peak_step": 9000.0,
+              "final": 0.59,
+              "final_step": 10000.0,
+              "drop": 0.010000000000000009
+            },
+            "acc_3": {
+              "transient": false,
+              "peak": 0.4,
+              "peak_step": 1512.0,
+              "final": 0.31,
+              "final_step": 10000.0,
+              "drop": 0.09000000000000002
+            },
+            "acc_4": {
+              "transient": false,
+              "peak": 0.32,
+              "peak_step": 6500.0,
+              "final": 0.31,
+              "final_step": 10000.0,
+              "drop": 0.010000000000000009
+            },
+            "acc_5": {
+              "transient": false,
+              "peak": 0.25,
+              "peak_step": 4500.0,
+              "final": 0.24,
+              "final_step": 10000.0,
+              "drop": 0.010000000000000009
+            }
+          },
+          "any_transient": false,
+          "onsets": {
+            "copy": {
+              "2": 1194.0,
+              "3": 1194.0,
+              "4": 1194.0,
+              "5": 1000.0
+            },
+            "match": {
+              "3": null,
+              "4": null,
+              "5": null
+            },
+            "final_sources": {
+              "2": {
+                "correct": 0.59,
+                "context": 0.41,
+                "other": 0.0
+              },
+              "3": {
+                "correct": 0.31,
+                "context": 0.69,
+                "other": 0.0
+              },
+              "4": {
+                "correct": 0.31,
+                "context": 0.69,
+                "other": 0.0
+              },
+              "5": {
+                "correct": 0.24,
+                "context": 0.76,
+                "other": 0.0
+              }
+            },
+            "answer_attention": null
+          }
+        }
+      },
+      "mean_curve": {
+        "transient": {
+          "icl_accuracy_mean": {
+            "transient": false,
+            "peak": 0.5292,
+            "peak_step": 9500.0,
+            "final": 0.5272,
+            "final_step": 10000.0,
+            "drop": 0.0020000000000000018
+          },
+          "acc_1": {
+            "transient": false,
+            "peak": 1.0,
+            "peak_step": 1914.0,
+            "final": 1.0,
+            "final_step": 10000.0,
+            "drop": 0.0
+          },
+          "acc_2": {
+            "transient": false,
+            "peak": 0.6039999999999999,
+            "peak_step": 10000.0,
+            "final": 0.6039999999999999,
+            "final_step": 10000.0,
+            "drop": 0.0
+          },
+          "acc_3": {
+            "transient": false,
+            "peak": 0.43,
+            "peak_step": 9500.0,
+            "final": 0.42000000000000004,
+            "final_step": 10000.0,
+            "drop": 0.009999999999999953
+          },
+          "acc_4": {
+            "transient": false,
+            "peak": 0.34,
+            "peak_step": 9500.0,
+            "final": 0.334,
+            "final_step": 10000.0,
+            "drop": 0.006000000000000005
+          },
+          "acc_5": {
+            "transient": false,
+            "peak": 0.282,
+            "peak_step": 8000.0,
+            "final": 0.27799999999999997,
+            "final_step": 10000.0,
+            "drop": 0.0040000000000000036
+          }
+        },
+        "induction_onset_step": null,
+        "icl_onset_step": 1194.0
+      },
+      "induction_onset_step": null,
+      "icl_onset_step": {
+        "mean": 1066.2,
+        "std": 118.96301946403344,
+        "n": 5
+      },
+      "onset_steps": {
+        "copy": {
+          "2": {
+            "mean": 1027.4,
+            "std": 96.34728849324199,
+            "n": 5
+          },
+          "3": {
+            "mean": 1027.4,
+            "std": 96.34728849324199,
+            "n": 5
+          },
+          "4": {
+            "mean": 1027.4,
+            "std": 96.34728849324199,
+            "n": 5
+          },
+          "5": {
+            "mean": 977.2,
+            "std": 31.220185777794466,
+            "n": 5
+          }
+        },
+        "match": {
+          "3": {
+            "mean": 6236.0,
+            "std": 0.0,
+            "n": 1
+          },
+          "4": {
+            "mean": 8000.0,
+            "std": 0.0,
+            "n": 1
+          },
+          "5": {
+            "mean": 8500.0,
+            "std": 0.0,
+            "n": 1
+          }
+        },
+        "answer_attention": null
+      },
+      "n_seeds_transient": 1
+    },
+    "decoding/tt-92k-lr3e-3": {
+      "task": "decoding",
+      "config": "tt-92k-lr3e-3",
+      "seeds_found": [
+        0,
+        1,
+        2,
+        3,
+        4
+      ],
+      "tolerance": 0.1,
+      "min_peak": null,
+      "source_threshold": 0.5,
+      "seeds": {
+        "0": {
+          "induction_onset_step": null,
+          "icl_onset_step": 744.0,
+          "final_step": 10000.0,
+          "transient": {
+            "icl_accuracy_mean": {
+              "transient": false,
+              "peak": 0.496,
+              "peak_step": 5000.0,
+              "final": 0.458,
+              "final_step": 10000.0,
+              "drop": 0.03799999999999998
+            },
+            "acc_1": {
+              "transient": false,
+              "peak": 1.0,
+              "peak_step": 943.0,
+              "final": 1.0,
+              "final_step": 10000.0,
+              "drop": 0.0
+            },
+            "acc_2": {
+              "transient": false,
+              "peak": 0.6,
+              "peak_step": 6000.0,
+              "final": 0.56,
+              "final_step": 10000.0,
+              "drop": 0.039999999999999925
+            },
+            "acc_3": {
+              "transient": false,
+              "peak": 0.4,
+              "peak_step": 6500.0,
+              "final": 0.31,
+              "final_step": 10000.0,
+              "drop": 0.09000000000000002
+            },
+            "acc_4": {
+              "transient": false,
+              "peak": 0.35,
+              "peak_step": 3000.0,
+              "final": 0.27,
+              "final_step": 10000.0,
+              "drop": 0.07999999999999996
+            },
+            "acc_5": {
+              "transient": true,
+              "peak": 0.26,
+              "peak_step": 7897.0,
+              "final": 0.15,
+              "final_step": 10000.0,
+              "drop": 0.11000000000000001
+            }
+          },
+          "any_transient": true,
+          "onsets": {
+            "copy": {
+              "2": 744.0,
+              "3": 744.0,
+              "4": 744.0,
+              "5": 744.0
+            },
+            "match": {
+              "3": null,
+              "4": null,
+              "5": null
+            },
+            "final_sources": {
+              "2": {
+                "correct": 0.56,
+                "context": 0.44,
+                "other": 0.0
+              },
+              "3": {
+                "correct": 0.31,
+                "context": 0.69,
+                "other": 0.0
+              },
+              "4": {
+                "correct": 0.27,
+                "context": 0.73,
+                "other": 0.0
+              },
+              "5": {
+                "correct": 0.15,
+                "context": 0.85,
+                "other": 0.0
+              }
+            },
+            "answer_attention": null
+          }
+        },
+        "1": {
+          "induction_onset_step": null,
+          "icl_onset_step": 943.0,
+          "final_step": 10000.0,
+          "transient": {
+            "icl_accuracy_mean": {
+              "transient": false,
+              "peak": 0.9039999999999999,
+              "peak_step": 9500.0,
+              "final": 0.9039999999999999,
+              "final_step": 10000.0,
+              "drop": 0.0
+            },
+            "acc_1": {
+              "transient": false,
+              "peak": 1.0,
+              "peak_step": 943.0,
+              "final": 1.0,
+              "final_step": 10000.0,
+              "drop": 0.0
+            },
+            "acc_2": {
+              "transient": false,
+              "peak": 1.0,
+              "peak_step": 4924.0,
+              "final": 1.0,
+              "final_step": 10000.0,
+              "drop": 0.0
+            },
+            "acc_3": {
+              "transient": false,
+              "peak": 0.92,
+              "peak_step": 9500.0,
+              "final": 0.91,
+              "final_step": 10000.0,
+              "drop": 0.010000000000000009
+            },
+            "acc_4": {
+              "transient": false,
+              "peak": 0.91,
+              "peak_step": 9000.0,
+              "final": 0.9,
+              "final_step": 10000.0,
+              "drop": 0.010000000000000009
+            },
+            "acc_5": {
+              "transient": false,
+              "peak": 0.71,
+              "peak_step": 10000.0,
+              "final": 0.71,
+              "final_step": 10000.0,
+              "drop": 0.0
+            }
+          },
+          "any_transient": false,
+          "onsets": {
+            "copy": {
+              "2": 744.0,
+              "3": 744.0,
+              "4": 744.0,
+              "5": 744.0
+            },
+            "match": {
+              "3": 3500.0,
+              "4": 4000.0,
+              "5": 7500.0
+            },
+            "final_sources": {
+              "2": {
+                "correct": 1.0,
+                "context": 0.0,
+                "other": 0.0
+              },
+              "3": {
+                "correct": 0.91,
+                "context": 0.09,
+                "other": 0.0
+              },
+              "4": {
+                "correct": 0.9,
+                "context": 0.1,
+                "other": 0.0
+              },
+              "5": {
+                "correct": 0.71,
+                "context": 0.29,
+                "other": 0.0
+              }
+            },
+            "answer_attention": 3500.0
+          }
+        },
+        "2": {
+          "induction_onset_step": null,
+          "icl_onset_step": 943.0,
+          "final_step": 10000.0,
+          "transient": {
+            "icl_accuracy_mean": {
+              "transient": false,
+              "peak": 0.754,
+              "peak_step": 10000.0,
+              "final": 0.754,
+              "final_step": 10000.0,
+              "drop": 0.0
+            },
+            "acc_1": {
+              "transient": false,
+              "peak": 1.0,
+              "peak_step": 1000.0,
+              "final": 1.0,
+              "final_step": 10000.0,
+              "drop": 0.0
+            },
+            "acc_2": {
+              "transient": false,
+              "peak": 1.0,
+              "peak_step": 6500.0,
+              "final": 1.0,
+              "final_step": 10000.0,
+              "drop": 0.0
+            },
+            "acc_3": {
+              "transient": false,
+              "peak": 0.8,
+              "peak_step": 10000.0,
+              "final": 0.8,
+              "final_step": 10000.0,
+              "drop": 0.0
+            },
+            "acc_4": {
+              "transient": false,
+              "peak": 0.53,
+              "peak_step": 10000.0,
+              "final": 0.53,
+              "final_step": 10000.0,
+              "drop": 0.0
+            },
+            "acc_5": {
+              "transient": false,
+              "peak": 0.5,
+              "peak_step": 6236.0,
+              "final": 0.44,
+              "final_step": 10000.0,
+              "drop": 0.06
+            }
+          },
+          "any_transient": false,
+          "onsets": {
+            "copy": {
+              "2": 744.0,
+              "3": 744.0,
+              "4": 744.0,
+              "5": 744.0
+            },
+            "match": {
+              "3": 3500.0,
+              "4": 5500.0,
+              "5": 6236.0
+            },
+            "final_sources": {
+              "2": {
+                "correct": 1.0,
+                "context": 0.0,
+                "other": 0.0
+              },
+              "3": {
+                "correct": 0.8,
+                "context": 0.2,
+                "other": 0.0
+              },
+              "4": {
+                "correct": 0.53,
+                "context": 0.47,
+                "other": 0.0
+              },
+              "5": {
+                "correct": 0.44,
+                "context": 0.56,
+                "other": 0.0
+              }
+            },
+            "answer_attention": 3500.0
+          }
+        },
+        "3": {
+          "induction_onset_step": null,
+          "icl_onset_step": 744.0,
+          "final_step": 10000.0,
+          "transient": {
+            "icl_accuracy_mean": {
+              "transient": false,
+              "peak": 0.49400000000000005,
+              "peak_step": 2000.0,
+              "final": 0.47000000000000003,
+              "final_step": 10000.0,
+              "drop": 0.02400000000000002
+            },
+            "acc_1": {
+              "transient": false,
+              "peak": 1.0,
+              "peak_step": 1000.0,
+              "final": 1.0,
+              "final_step": 10000.0,
+              "drop": 0.0
+            },
+            "acc_2": {
+              "transient": false,
+              "peak": 0.61,
+              "peak_step": 4924.0,
+              "final": 0.58,
+              "final_step": 10000.0,
+              "drop": 0.030000000000000027
+            },
+            "acc_3": {
+              "transient": true,
+              "peak": 0.46,
+              "peak_step": 2000.0,
+              "final": 0.31,
+              "final_step": 10000.0,
+              "drop": 0.15000000000000002
+            },
+            "acc_4": {
+              "transient": true,
+              "peak": 0.34,
+              "peak_step": 2424.0,
+              "final": 0.23,
+              "final_step": 10000.0,
+              "drop": 0.11000000000000001
+            },
+            "acc_5": {
+              "transient": false,
+              "peak": 0.27,
+              "peak_step": 9000.0,
+              "final": 0.23,
+              "final_step": 10000.0,
+              "drop": 0.04000000000000001
+            }
+          },
+          "any_transient": true,
+          "onsets": {
+            "copy": {
+              "2": 744.0,
+              "3": 744.0,
+              "4": 744.0,
+              "5": 744.0
+            },
+            "match": {
+              "3": null,
+              "4": null,
+              "5": null
+            },
+            "final_sources": {
+              "2": {
+                "correct": 0.58,
+                "context": 0.42,
+                "other": 0.0
+              },
+              "3": {
+                "correct": 0.31,
+                "context": 0.69,
+                "other": 0.0
+              },
+              "4": {
+                "correct": 0.23,
+                "context": 0.77,
+                "other": 0.0
+              },
+              "5": {
+                "correct": 0.23,
+                "context": 0.77,
+                "other": 0.0
+              }
+            },
+            "answer_attention": null
+          }
+        },
+        "4": {
+          "induction_onset_step": null,
+          "icl_onset_step": 744.0,
+          "final_step": 10000.0,
+          "transient": {
+            "icl_accuracy_mean": {
+              "transient": false,
+              "peak": 0.4780000000000001,
+              "peak_step": 7897.0,
+              "final": 0.45,
+              "final_step": 10000.0,
+              "drop": 0.02800000000000008
+            },
+            "acc_1": {
+              "transient": false,
+              "peak": 1.0,
+              "peak_step": 943.0,
+              "final": 1.0,
+              "final_step": 10000.0,
+              "drop": 0.0
+            },
+            "acc_2": {
+              "transient": false,
+              "peak": 0.56,
+              "peak_step": 2000.0,
+              "final": 0.48,
+              "final_step": 10000.0,
+              "drop": 0.08000000000000007
+            },
+            "acc_3": {
+              "transient": true,
+              "peak": 0.38,
+              "peak_step": 3500.0,
+              "final": 0.25,
+              "final_step": 10000.0,
+              "drop": 0.13
+            },
+            "acc_4": {
+              "transient": false,
+              "peak": 0.33,
+              "peak_step": 8500.0,
+              "final": 0.26,
+              "final_step": 10000.0,
+              "drop": 0.07
+            },
+            "acc_5": {
+              "transient": false,
+              "peak": 0.28,
+              "peak_step": 7897.0,
+              "final": 0.26,
+              "final_step": 10000.0,
+              "drop": 0.020000000000000018
+            }
+          },
+          "any_transient": true,
+          "onsets": {
+            "copy": {
+              "2": 744.0,
+              "3": 744.0,
+              "4": 744.0,
+              "5": 744.0
+            },
+            "match": {
+              "3": null,
+              "4": null,
+              "5": null
+            },
+            "final_sources": {
+              "2": {
+                "correct": 0.48,
+                "context": 0.52,
+                "other": 0.0
+              },
+              "3": {
+                "correct": 0.25,
+                "context": 0.75,
+                "other": 0.0
+              },
+              "4": {
+                "correct": 0.26,
+                "context": 0.74,
+                "other": 0.0
+              },
+              "5": {
+                "correct": 0.26,
+                "context": 0.74,
+                "other": 0.0
+              }
+            },
+            "answer_attention": null
+          }
+        }
+      },
+      "mean_curve": {
+        "transient": {
+          "icl_accuracy_mean": {
+            "transient": false,
+            "peak": 0.6083999999999999,
+            "peak_step": 9500.0,
+            "final": 0.6072,
+            "final_step": 10000.0,
+            "drop": 0.0011999999999999789
+          },
+          "acc_1": {
+            "transient": false,
+            "peak": 1.0,
+            "peak_step": 1000.0,
+            "final": 1.0,
+            "final_step": 10000.0,
+            "drop": 0.0
+          },
+          "acc_2": {
+            "transient": false,
+            "peak": 0.728,
+            "peak_step": 6000.0,
+            "final": 0.724,
+            "final_step": 10000.0,
+            "drop": 0.0040000000000000036
+          },
+          "acc_3": {
+            "transient": false,
+            "peak": 0.5479999999999999,
+            "peak_step": 8500.0,
+            "final": 0.516,
+            "final_step": 10000.0,
+            "drop": 0.03199999999999992
+          },
+          "acc_4": {
+            "transient": false,
+            "peak": 0.44800000000000006,
+            "peak_step": 8500.0,
+            "final": 0.438,
+            "final_step": 10000.0,
+            "drop": 0.010000000000000064
+          },
+          "acc_5": {
+            "transient": false,
+            "peak": 0.378,
+            "peak_step": 9000.0,
+            "final": 0.358,
+            "final_step": 10000.0,
+            "drop": 0.020000000000000018
+          }
+        },
+        "induction_onset_step": null,
+        "icl_onset_step": 744.0
+      },
+      "induction_onset_step": null,
+      "icl_onset_step": {
+        "mean": 823.6,
+        "std": 108.99678894352806,
+        "n": 5
+      },
+      "onset_steps": {
+        "copy": {
+          "2": {
+            "mean": 744.0,
+            "std": 0.0,
+            "n": 5
+          },
+          "3": {
+            "mean": 744.0,
+            "std": 0.0,
+            "n": 5
+          },
+          "4": {
+            "mean": 744.0,
+            "std": 0.0,
+            "n": 5
+          },
+          "5": {
+            "mean": 744.0,
+            "std": 0.0,
+            "n": 5
+          }
+        },
+        "match": {
+          "3": {
+            "mean": 3500.0,
+            "std": 0.0,
+            "n": 2
+          },
+          "4": {
+            "mean": 4750.0,
+            "std": 1060.6601717798212,
+            "n": 2
+          },
+          "5": {
+            "mean": 6868.0,
+            "std": 893.7829714197961,
+            "n": 2
+          }
+        },
+        "answer_attention": {
+          "mean": 3500.0,
+          "std": 0.0,
+          "n": 2
+        }
+      },
+      "n_seeds_transient": 3
+    },
+    "decoding/tt-141k-lr3e-3": {
+      "task": "decoding",
+      "config": "tt-141k-lr3e-3",
+      "seeds_found": [
+        0,
+        1,
+        2,
+        3,
+        4
+      ],
+      "tolerance": 0.1,
+      "min_peak": null,
+      "source_threshold": 0.5,
+      "seeds": {
+        "0": {
+          "induction_onset_step": null,
+          "icl_onset_step": 588.0,
+          "final_step": 10000.0,
+          "transient": {
+            "icl_accuracy_mean": {
+              "transient": false,
+              "peak": 0.538,
+              "peak_step": 9500.0,
+              "final": 0.532,
+              "final_step": 10000.0,
+              "drop": 0.006000000000000005
+            },
+            "acc_1": {
+              "transient": false,
+              "peak": 1.0,
+              "peak_step": 744.0,
+              "final": 1.0,
+              "final_step": 10000.0,
+              "drop": 0.0
+            },
+            "acc_2": {
+              "transient": false,
+              "peak": 0.61,
+              "peak_step": 4924.0,
+              "final": 0.51,
+              "final_step": 10000.0,
+              "drop": 0.09999999999999998
+            },
+            "acc_3": {
+              "transient": false,
+              "peak": 0.44,
+              "peak_step": 4500.0,
+              "final": 0.44,
+              "final_step": 10000.0,
+              "drop": 0.0
+            },
+            "acc_4": {
+              "transient": false,
+              "peak": 0.48,
+              "peak_step": 9500.0,
+              "final": 0.45,
+              "final_step": 10000.0,
+              "drop": 0.02999999999999997
+            },
+            "acc_5": {
+              "transient": false,
+              "peak": 0.3,
+              "peak_step": 1500.0,
+              "final": 0.26,
+              "final_step": 10000.0,
+              "drop": 0.03999999999999998
+            }
+          },
+          "any_transient": false,
+          "onsets": {
+            "copy": {
+              "2": 588.0,
+              "3": 588.0,
+              "4": 588.0,
+              "5": 588.0
+            },
+            "match": {
+              "3": null,
+              "4": null,
+              "5": null
+            },
+            "final_sources": {
+              "2": {
+                "correct": 0.51,
+                "context": 0.49,
+                "other": 0.0
+              },
+              "3": {
+                "correct": 0.44,
+                "context": 0.56,
+                "other": 0.0
+              },
+              "4": {
+                "correct": 0.45,
+                "context": 0.55,
+                "other": 0.0
+              },
+              "5": {
+                "correct": 0.26,
+                "context": 0.74,
+                "other": 0.0
+              }
+            },
+            "answer_attention": null
+          }
+        },
+        "1": {
+          "induction_onset_step": null,
+          "icl_onset_step": 744.0,
+          "final_step": 10000.0,
+          "transient": {
+            "icl_accuracy_mean": {
+              "transient": false,
+              "peak": 0.8959999999999999,
+              "peak_step": 9500.0,
+              "final": 0.8939999999999999,
+              "final_step": 10000.0,
+              "drop": 0.0020000000000000018
+            },
+            "acc_1": {
+              "transient": false,
+              "peak": 1.0,
+              "peak_step": 744.0,
+              "final": 1.0,
+              "final_step": 10000.0,
+              "drop": 0.0
+            },
+            "acc_2": {
+              "transient": false,
+              "peak": 1.0,
+              "peak_step": 7897.0,
+              "final": 1.0,
+              "final_step": 10000.0,
+              "drop": 0.0
+            },
+            "acc_3": {
+              "transient": false,
+              "peak": 0.98,
+              "peak_step": 7500.0,
+              "final": 0.97,
+              "final_step": 10000.0,
+              "drop": 0.010000000000000009
+            },
+            "acc_4": {
+              "transient": false,
+              "peak": 0.83,
+              "peak_step": 10000.0,
+              "final": 0.83,
+              "final_step": 10000.0,
+              "drop": 0.0
+            },
+            "acc_5": {
+              "transient": false,
+              "peak": 0.68,
+              "peak_step": 9500.0,
+              "final": 0.67,
+              "final_step": 10000.0,
+              "drop": 0.010000000000000009
+            }
+          },
+          "any_transient": false,
+          "onsets": {
+            "copy": {
+              "2": 588.0,
+              "3": 588.0,
+              "4": 588.0,
+              "5": 588.0
+            },
+            "match": {
+              "3": 3500.0,
+              "4": 3888.0,
+              "5": 3888.0
+            },
+            "final_sources": {
+              "2": {
+                "correct": 1.0,
+                "context": 0.0,
+                "other": 0.0
+              },
+              "3": {
+                "correct": 0.97,
+                "context": 0.03,
+                "other": 0.0
+              },
+              "4": {
+                "correct": 0.83,
+                "context": 0.17,
+                "other": 0.0
+              },
+              "5": {
+                "correct": 0.67,
+                "context": 0.33,
+                "other": 0.0
+              }
+            },
+            "answer_attention": 3500.0
+          }
+        },
+        "2": {
+          "induction_onset_step": null,
+          "icl_onset_step": 744.0,
+          "final_step": 10000.0,
+          "transient": {
+            "icl_accuracy_mean": {
+              "transient": false,
+              "peak": 0.7140000000000001,
+              "peak_step": 10000.0,
+              "final": 0.7140000000000001,
+              "final_step": 10000.0,
+              "drop": 0.0
+            },
+            "acc_1": {
+              "transient": false,
+              "peak": 1.0,
+              "peak_step": 943.0,
+              "final": 1.0,
+              "final_step": 10000.0,
+              "drop": 0.0
+            },
+            "acc_2": {
+              "transient": false,
+              "peak": 0.86,
+              "peak_step": 10000.0,
+              "final": 0.86,
+              "final_step": 10000.0,
+              "drop": 0.0
+            },
+            "acc_3": {
+              "transient": false,
+              "peak": 0.75,
+              "peak_step": 9500.0,
+              "final": 0.75,
+              "final_step": 10000.0,
+              "drop": 0.0
+            },
+            "acc_4": {
+              "transient": false,
+              "peak": 0.55,
+              "peak_step": 10000.0,
+              "final": 0.55,
+              "final_step": 10000.0,
+              "drop": 0.0
+            },
+            "acc_5": {
+              "transient": false,
+              "peak": 0.41,
+              "peak_step": 10000.0,
+              "final": 0.41,
+              "final_step": 10000.0,
+              "drop": 0.0
+            }
+          },
+          "any_transient": false,
+          "onsets": {
+            "copy": {
+              "2": 588.0,
+              "3": 588.0,
+              "4": 588.0,
+              "5": 588.0
+            },
+            "match": {
+              "3": 7897.0,
+              "4": 8500.0,
+              "5": null
+            },
+            "final_sources": {
+              "2": {
+                "correct": 0.86,
+                "context": 0.14,
+                "other": 0.0
+              },
+              "3": {
+                "correct": 0.75,
+                "context": 0.25,
+                "other": 0.0
+              },
+              "4": {
+                "correct": 0.55,
+                "context": 0.45,
+                "other": 0.0
+              },
+              "5": {
+                "correct": 0.41,
+                "context": 0.59,
+                "other": 0.0
+              }
+            },
+            "answer_attention": 8000.0
+          }
+        },
+        "3": {
+          "induction_onset_step": null,
+          "icl_onset_step": 588.0,
+          "final_step": 10000.0,
+          "transient": {
+            "icl_accuracy_mean": {
+              "transient": false,
+              "peak": 0.8300000000000001,
+              "peak_step": 9500.0,
+              "final": 0.826,
+              "final_step": 10000.0,
+              "drop": 0.004000000000000115
+            },
+            "acc_1": {
+              "transient": false,
+              "peak": 1.0,
+              "peak_step": 943.0,
+              "final": 1.0,
+              "final_step": 10000.0,
+              "drop": 0.0
+            },
+            "acc_2": {
+              "transient": false,
+              "peak": 0.98,
+              "peak_step": 9500.0,
+              "final": 0.98,
+              "final_step": 10000.0,
+              "drop": 0.0
+            },
+            "acc_3": {
+              "transient": false,
+              "peak": 0.93,
+              "peak_step": 9500.0,
+              "final": 0.93,
+              "final_step": 10000.0,
+              "drop": 0.0
+            },
+            "acc_4": {
+              "transient": false,
+              "peak": 0.73,
+              "peak_step": 9000.0,
+              "final": 0.72,
+              "final_step": 10000.0,
+              "drop": 0.010000000000000009
+            },
+            "acc_5": {
+              "transient": false,
+              "peak": 0.51,
+              "peak_step": 6500.0,
+              "final": 0.5,
+              "final_step": 10000.0,
+              "drop": 0.010000000000000009
+            }
+          },
+          "any_transient": false,
+          "onsets": {
+            "copy": {
+              "2": 500.0,
+              "3": 500.0,
+              "4": 500.0,
+              "5": 500.0
+            },
+            "match": {
+              "3": 3000.0,
+              "4": 3070.0,
+              "5": 6500.0
+            },
+            "final_sources": {
+              "2": {
+                "correct": 0.98,
+                "context": 0.02,
+                "other": 0.0
+              },
+              "3": {
+                "correct": 0.93,
+                "context": 0.07,
+                "other": 0.0
+              },
+              "4": {
+                "correct": 0.72,
+                "context": 0.28,
+                "other": 0.0
+              },
+              "5": {
+                "correct": 0.5,
+                "context": 0.5,
+                "other": 0.0
+              }
+            },
+            "answer_attention": 3070.0
+          }
+        },
+        "4": {
+          "induction_onset_step": null,
+          "icl_onset_step": 744.0,
+          "final_step": 10000.0,
+          "transient": {
+            "icl_accuracy_mean": {
+              "transient": false,
+              "peak": 0.8280000000000001,
+              "peak_step": 9000.0,
+              "final": 0.826,
+              "final_step": 10000.0,
+              "drop": 0.002000000000000113
+            },
+            "acc_1": {
+              "transient": false,
+              "peak": 1.0,
+              "peak_step": 943.0,
+              "final": 1.0,
+              "final_step": 10000.0,
+              "drop": 0.0
+            },
+            "acc_2": {
+              "transient": false,
+              "peak": 0.96,
+              "peak_step": 9000.0,
+              "final": 0.96,
+              "final_step": 10000.0,
+              "drop": 0.0
+            },
+            "acc_3": {
+              "transient": false,
+              "peak": 0.94,
+              "peak_step": 8000.0,
+              "final": 0.92,
+              "final_step": 10000.0,
+              "drop": 0.019999999999999907
+            },
+            "acc_4": {
+              "transient": false,
+              "peak": 0.71,
+              "peak_step": 9000.0,
+              "final": 0.71,
+              "final_step": 10000.0,
+              "drop": 0.0
+            },
+            "acc_5": {
+              "transient": false,
+              "peak": 0.56,
+              "peak_step": 7500.0,
+              "final": 0.54,
+              "final_step": 10000.0,
+              "drop": 0.020000000000000018
+            }
+          },
+          "any_transient": false,
+          "onsets": {
+            "copy": {
+              "2": 500.0,
+              "3": 588.0,
+              "4": 588.0,
+              "5": 588.0
+            },
+            "match": {
+              "3": 3500.0,
+              "4": 4000.0,
+              "5": 6500.0
+            },
+            "final_sources": {
+              "2": {
+                "correct": 0.96,
+                "context": 0.04,
+                "other": 0.0
+              },
+              "3": {
+                "correct": 0.92,
+                "context": 0.08,
+                "other": 0.0
+              },
+              "4": {
+                "correct": 0.71,
+                "context": 0.29,
+                "other": 0.0
+              },
+              "5": {
+                "correct": 0.54,
+                "context": 0.46,
+                "other": 0.0
+              }
+            },
+            "answer_attention": 4924.0
+          }
+        }
+      },
+      "mean_curve": {
+        "transient": {
+          "icl_accuracy_mean": {
+            "transient": false,
+            "peak": 0.7584000000000001,
+            "peak_step": 10000.0,
+            "final": 0.7584000000000001,
+            "final_step": 10000.0,
+            "drop": 0.0
+          },
+          "acc_1": {
+            "transient": false,
+            "peak": 1.0,
+            "peak_step": 943.0,
+            "final": 1.0,
+            "final_step": 10000.0,
+            "drop": 0.0
+          },
+          "acc_2": {
+            "transient": false,
+            "peak": 0.868,
+            "peak_step": 9500.0,
+            "final": 0.8620000000000001,
+            "final_step": 10000.0,
+            "drop": 0.005999999999999894
+          },
+          "acc_3": {
+            "transient": false,
+            "peak": 0.8020000000000002,
+            "peak_step": 10000.0,
+            "final": 0.8020000000000002,
+            "final_step": 10000.0,
+            "drop": 0.0
+          },
+          "acc_4": {
+            "transient": false,
+            "peak": 0.6559999999999999,
+            "peak_step": 9500.0,
+            "final": 0.6519999999999999,
+            "final_step": 10000.0,
+            "drop": 0.0040000000000000036
+          },
+          "acc_5": {
+            "transient": false,
+            "peak": 0.476,
+            "peak_step": 10000.0,
+            "final": 0.476,
+            "final_step": 10000.0,
+            "drop": 0.0
+          }
+        },
+        "induction_onset_step": null,
+        "icl_onset_step": 744.0
+      },
+      "induction_onset_step": null,
+      "icl_onset_step": {
+        "mean": 681.6,
+        "std": 85.44471897080591,
+        "n": 5
+      },
+      "onset_steps": {
+        "copy": {
+          "2": {
+            "mean": 552.8,
+            "std": 48.199585060454616,
+            "n": 5
+          },
+          "3": {
+            "mean": 570.4,
+            "std": 39.3547964039963,
+            "n": 5
+          },
+          "4": {
+            "mean": 570.4,
+            "std": 39.3547964039963,
+            "n": 5
+          },
+          "5": {
+            "mean": 570.4,
+            "std": 39.3547964039963,
+            "n": 5
+          }
+        },
+        "match": {
+          "3": {
+            "mean": 4474.25,
+            "std": 2293.9744803869694,
+            "n": 4
+          },
+          "4": {
+            "mean": 4864.5,
+            "std": 2458.8617285239934,
+            "n": 4
+          },
+          "5": {
+            "mean": 5629.333333333333,
+            "std": 1508.0389031233024,
+            "n": 3
+          }
+        },
+        "answer_attention": {
+          "mean": 4873.5,
+          "std": 2229.848051624445,
+          "n": 4
+        }
+      },
+      "n_seeds_transient": 0
+    },
+    "decoding/tt-808k-lr1e-3": {
+      "task": "decoding",
+      "config": "tt-808k-lr1e-3",
+      "seeds_found": [
+        0,
+        1,
+        2,
+        3,
+        4
+      ],
+      "tolerance": 0.1,
+      "min_peak": null,
+      "source_threshold": 0.5,
+      "seeds": {
+        "0": {
+          "induction_onset_step": null,
+          "icl_onset_step": 2087.0,
+          "final_step": 15000.0,
+          "transient": {
+            "icl_accuracy_mean": {
+              "transient": false,
+              "peak": 1.0,
+              "peak_step": 10500.0,
+              "final": 1.0,
+              "final_step": 15000.0,
+              "drop": 0.0
+            },
+            "acc_1": {
+              "transient": false,
+              "peak": 1.0,
+              "peak_step": 778.0,
+              "final": 1.0,
+              "final_step": 15000.0,
+              "drop": 0.0
+            },
+            "acc_2": {
+              "transient": false,
+              "peak": 1.0,
+              "peak_step": 4372.0,
+              "final": 1.0,
+              "final_step": 15000.0,
+              "drop": 0.0
+            },
+            "acc_3": {
+              "transient": false,
+              "peak": 1.0,
+              "peak_step": 7000.0,
+              "final": 1.0,
+              "final_step": 15000.0,
+              "drop": 0.0
+            },
+            "acc_4": {
+              "transient": false,
+              "peak": 1.0,
+              "peak_step": 9000.0,
+              "final": 1.0,
+              "final_step": 15000.0,
+              "drop": 0.0
+            },
+            "acc_5": {
+              "transient": false,
+              "peak": 1.0,
+              "peak_step": 10500.0,
+              "final": 1.0,
+              "final_step": 15000.0,
+              "drop": 0.0
+            }
+          },
+          "any_transient": false,
+          "onsets": {
+            "copy": {
+              "2": 500.0,
+              "3": 500.0,
+              "4": 500.0,
+              "5": 475.0
+            },
+            "match": {
+              "3": 996.0,
+              "4": 2500.0,
+              "5": 2670.0
+            },
+            "final_sources": {
+              "2": {
+                "correct": 1.0,
+                "context": 0.0,
+                "other": 0.0
+              },
+              "3": {
+                "correct": 1.0,
+                "context": 0.0,
+                "other": 0.0
+              },
+              "4": {
+                "correct": 1.0,
+                "context": 0.0,
+                "other": 0.0
+              },
+              "5": {
+                "correct": 1.0,
+                "context": 0.0,
+                "other": 0.0
+              }
+            },
+            "answer_attention": 2500.0
+          }
+        },
+        "1": {
+          "induction_onset_step": 3417.0,
+          "icl_onset_step": 2000.0,
+          "final_step": 15000.0,
+          "transient": {
+            "icl_accuracy_mean": {
+              "transient": false,
+              "peak": 1.0,
+              "peak_step": 10500.0,
+              "final": 1.0,
+              "final_step": 15000.0,
+              "drop": 0.0
+            },
+            "acc_1": {
+              "transient": false,
+              "peak": 1.0,
+              "peak_step": 608.0,
+              "final": 1.0,
+              "final_step": 15000.0,
+              "drop": 0.0
+            },
+            "acc_2": {
+              "transient": false,
+              "peak": 1.0,
+              "peak_step": 2500.0,
+              "final": 1.0,
+              "final_step": 15000.0,
+              "drop": 0.0
+            },
+            "acc_3": {
+              "transient": false,
+              "peak": 1.0,
+              "peak_step": 7159.0,
+              "final": 1.0,
+              "final_step": 15000.0,
+              "drop": 0.0
+            },
+            "acc_4": {
+              "transient": false,
+              "peak": 1.0,
+              "peak_step": 7159.0,
+              "final": 1.0,
+              "final_step": 15000.0,
+              "drop": 0.0
+            },
+            "acc_5": {
+              "transient": false,
+              "peak": 1.0,
+              "peak_step": 10500.0,
+              "final": 1.0,
+              "final_step": 15000.0,
+              "drop": 0.0
+            }
+          },
+          "any_transient": false,
+          "onsets": {
+            "copy": {
+              "2": 475.0,
+              "3": 475.0,
+              "4": 475.0,
+              "5": 475.0
+            },
+            "match": {
+              "3": 2000.0,
+              "4": 2000.0,
+              "5": 3500.0
+            },
+            "final_sources": {
+              "2": {
+                "correct": 1.0,
+                "context": 0.0,
+                "other": 0.0
+              },
+              "3": {
+                "correct": 1.0,
+                "context": 0.0,
+                "other": 0.0
+              },
+              "4": {
+                "correct": 1.0,
+                "context": 0.0,
+                "other": 0.0
+              },
+              "5": {
+                "correct": 1.0,
+                "context": 0.0,
+                "other": 0.0
+              }
+            },
+            "answer_attention": 2000.0
+          }
+        },
+        "2": {
+          "induction_onset_step": null,
+          "icl_onset_step": 2500.0,
+          "final_step": 15000.0,
+          "transient": {
+            "icl_accuracy_mean": {
+              "transient": false,
+              "peak": 0.9960000000000001,
+              "peak_step": 14000.0,
+              "final": 0.994,
+              "final_step": 15000.0,
+              "drop": 0.002000000000000113
+            },
+            "acc_1": {
+              "transient": false,
+              "peak": 1.0,
+              "peak_step": 778.0,
+              "final": 1.0,
+              "final_step": 15000.0,
+              "drop": 0.0
+            },
+            "acc_2": {
+              "transient": false,
+              "peak": 1.0,
+              "peak_step": 3000.0,
+              "final": 1.0,
+              "final_step": 15000.0,
+              "drop": 0.0
+            },
+            "acc_3": {
+              "transient": false,
+              "peak": 1.0,
+              "peak_step": 11000.0,
+              "final": 1.0,
+              "final_step": 15000.0,
+              "drop": 0.0
+            },
+            "acc_4": {
+              "transient": false,
+              "peak": 1.0,
+              "peak_step": 10500.0,
+              "final": 1.0,
+              "final_step": 15000.0,
+              "drop": 0.0
+            },
+            "acc_5": {
+              "transient": false,
+              "peak": 0.98,
+              "peak_step": 14000.0,
+              "final": 0.97,
+              "final_step": 15000.0,
+              "drop": 0.010000000000000009
+            }
+          },
+          "any_transient": false,
+          "onsets": {
+            "copy": {
+              "2": 500.0,
+              "3": 500.0,
+              "4": 500.0,
+              "5": 500.0
+            },
+            "match": {
+              "3": 2500.0,
+              "4": 3000.0,
+              "5": 6000.0
+            },
+            "final_sources": {
+              "2": {
+                "correct": 1.0,
+                "context": 0.0,
+                "other": 0.0
+              },
+              "3": {
+                "correct": 1.0,
+                "context": 0.0,
+                "other": 0.0
+              },
+              "4": {
+                "correct": 1.0,
+                "context": 0.0,
+                "other": 0.0
+              },
+              "5": {
+                "correct": 0.97,
+                "context": 0.03,
+                "other": 0.0
+              }
+            },
+            "answer_attention": 2500.0
+          }
+        },
+        "3": {
+          "induction_onset_step": null,
+          "icl_onset_step": 2500.0,
+          "final_step": 15000.0,
+          "transient": {
+            "icl_accuracy_mean": {
+              "transient": false,
+              "peak": 1.0,
+              "peak_step": 13000.0,
+              "final": 0.998,
+              "final_step": 15000.0,
+              "drop": 0.0020000000000000018
+            },
+            "acc_1": {
+              "transient": false,
+              "peak": 1.0,
+              "peak_step": 778.0,
+              "final": 1.0,
+              "final_step": 15000.0,
+              "drop": 0.0
+            },
+            "acc_2": {
+              "transient": false,
+              "peak": 1.0,
+              "peak_step": 5500.0,
+              "final": 1.0,
+              "final_step": 15000.0,
+              "drop": 0.0
+            },
+            "acc_3": {
+              "transient": false,
+              "peak": 1.0,
+              "peak_step": 10000.0,
+              "final": 1.0,
+              "final_step": 15000.0,
+              "drop": 0.0
+            },
+            "acc_4": {
+              "transient": false,
+              "peak": 1.0,
+              "peak_step": 9000.0,
+              "final": 1.0,
+              "final_step": 15000.0,
+              "drop": 0.0
+            },
+            "acc_5": {
+              "transient": false,
+              "peak": 1.0,
+              "peak_step": 11500.0,
+              "final": 0.99,
+              "final_step": 15000.0,
+              "drop": 0.010000000000000009
+            }
+          },
+          "any_transient": false,
+          "onsets": {
+            "copy": {
+              "2": 608.0,
+              "3": 608.0,
+              "4": 608.0,
+              "5": 608.0
+            },
+            "match": {
+              "3": 2670.0,
+              "4": 3417.0,
+              "5": 4000.0
+            },
+            "final_sources": {
+              "2": {
+                "correct": 1.0,
+                "context": 0.0,
+                "other": 0.0
+              },
+              "3": {
+                "correct": 1.0,
+                "context": 0.0,
+                "other": 0.0
+              },
+              "4": {
+                "correct": 1.0,
+                "context": 0.0,
+                "other": 0.0
+              },
+              "5": {
+                "correct": 0.99,
+                "context": 0.01,
+                "other": 0.0
+              }
+            },
+            "answer_attention": 2670.0
+          }
+        },
+        "4": {
+          "induction_onset_step": null,
+          "icl_onset_step": 2000.0,
+          "final_step": 15000.0,
+          "transient": {
+            "icl_accuracy_mean": {
+              "transient": false,
+              "peak": 0.998,
+              "peak_step": 11722.0,
+              "final": 0.998,
+              "final_step": 15000.0,
+              "drop": 0.0
+            },
+            "acc_1": {
+              "transient": false,
+              "peak": 1.0,
+              "peak_step": 608.0,
+              "final": 1.0,
+              "final_step": 15000.0,
+              "drop": 0.0
+            },
+            "acc_2": {
+              "transient": false,
+              "peak": 1.0,
+              "peak_step": 4000.0,
+              "final": 1.0,
+              "final_step": 15000.0,
+              "drop": 0.0
+            },
+            "acc_3": {
+              "transient": false,
+              "peak": 1.0,
+              "peak_step": 8500.0,
+              "final": 1.0,
+              "final_step": 15000.0,
+              "drop": 0.0
+            },
+            "acc_4": {
+              "transient": false,
+              "peak": 1.0,
+              "peak_step": 9500.0,
+              "final": 1.0,
+              "final_step": 15000.0,
+              "drop": 0.0
+            },
+            "acc_5": {
+              "transient": false,
+              "peak": 0.99,
+              "peak_step": 10000.0,
+              "final": 0.99,
+              "final_step": 15000.0,
+              "drop": 0.0
+            }
+          },
+          "any_transient": false,
+          "onsets": {
+            "copy": {
+              "2": 500.0,
+              "3": 500.0,
+              "4": 475.0,
+              "5": 475.0
+            },
+            "match": {
+              "3": 2000.0,
+              "4": 2500.0,
+              "5": 2500.0
+            },
+            "final_sources": {
+              "2": {
+                "correct": 1.0,
+                "context": 0.0,
+                "other": 0.0
+              },
+              "3": {
+                "correct": 1.0,
+                "context": 0.0,
+                "other": 0.0
+              },
+              "4": {
+                "correct": 1.0,
+                "context": 0.0,
+                "other": 0.0
+              },
+              "5": {
+                "correct": 0.99,
+                "context": 0.01,
+                "other": 0.0
+              }
+            },
+            "answer_attention": 2000.0
+          }
+        }
+      },
+      "mean_curve": {
+        "transient": {
+          "icl_accuracy_mean": {
+            "transient": false,
+            "peak": 0.9984,
+            "peak_step": 14000.0,
+            "final": 0.998,
+            "final_step": 15000.0,
+            "drop": 0.00039999999999995595
+          },
+          "acc_1": {
+            "transient": false,
+            "peak": 1.0,
+            "peak_step": 778.0,
+            "final": 1.0,
+            "final_step": 15000.0,
+            "drop": 0.0
+          },
+          "acc_2": {
+            "transient": false,
+            "peak": 1.0,
+            "peak_step": 6000.0,
+            "final": 1.0,
+            "final_step": 15000.0,
+            "drop": 0.0
+          },
+          "acc_3": {
+            "transient": false,
+            "peak": 1.0,
+            "peak_step": 11722.0,
+            "final": 1.0,
+            "final_step": 15000.0,
+            "drop": 0.0
+          },
+          "acc_4": {
+            "transient": false,
+            "peak": 1.0,
+            "peak_step": 11722.0,
+            "final": 1.0,
+            "final_step": 15000.0,
+            "drop": 0.0
+          },
+          "acc_5": {
+            "transient": false,
+            "peak": 0.992,
+            "peak_step": 14000.0,
+            "final": 0.99,
+            "final_step": 15000.0,
+            "drop": 0.0020000000000000018
+          }
+        },
+        "induction_onset_step": null,
+        "icl_onset_step": 2000.0
+      },
+      "induction_onset_step": {
+        "mean": 3417.0,
+        "std": 0.0,
+        "n": 1
+      },
+      "icl_onset_step": {
+        "mean": 2217.4,
+        "std": 260.4108292679089,
+        "n": 5
+      },
+      "onset_steps": {
+        "copy": {
+          "2": {
+            "mean": 516.6,
+            "std": 52.22834479475681,
+            "n": 5
+          },
+          "3": {
+            "mean": 516.6,
+            "std": 52.22834479475681,
+            "n": 5
+          },
+          "4": {
+            "mean": 511.6,
+            "std": 55.319978308021774,
+            "n": 5
+          },
+          "5": {
+            "mean": 506.6,
+            "std": 57.708751502696714,
+            "n": 5
+          }
+        },
+        "match": {
+          "3": {
+            "mean": 2033.2,
+            "std": 652.1895430011125,
+            "n": 5
+          },
+          "4": {
+            "mean": 2683.4,
+            "std": 541.458955046456,
+            "n": 5
+          },
+          "5": {
+            "mean": 3734.0,
+            "std": 1406.6911530254251,
+            "n": 5
+          }
+        },
+        "answer_attention": {
+          "mean": 2334.0,
+          "std": 312.697937313312,
+          "n": 5
+        }
+      },
+      "n_seeds_transient": 0
+    },
+    "decoding/tt-3M-lr3e-4": {
+      "task": "decoding",
+      "config": "tt-3M-lr3e-4",
+      "seeds_found": [
+        0,
+        1,
+        2,
+        3,
+        4
+      ],
+      "tolerance": 0.1,
+      "min_peak": null,
+      "source_threshold": 0.5,
+      "seeds": {
+        "0": {
+          "induction_onset_step": 1224.0,
+          "icl_onset_step": 3000.0,
+          "final_step": 20000.0,
+          "transient": {
+            "icl_accuracy_mean": {
+              "transient": false,
+              "peak": 1.0,
+              "peak_step": 11000.0,
+              "final": 1.0,
+              "final_step": 20000.0,
+              "drop": 0.0
+            },
+            "acc_1": {
+              "transient": false,
+              "peak": 1.0,
+              "peak_step": 737.0,
+              "final": 1.0,
+              "final_step": 20000.0,
+              "drop": 0.0
+            },
+            "acc_2": {
+              "transient": false,
+              "peak": 1.0,
+              "peak_step": 3381.0,
+              "final": 1.0,
+              "final_step": 20000.0,
+              "drop": 0.0
+            },
+            "acc_3": {
+              "transient": false,
+              "peak": 1.0,
+              "peak_step": 5500.0,
+              "final": 1.0,
+              "final_step": 20000.0,
+              "drop": 0.0
+            },
+            "acc_4": {
+              "transient": false,
+              "peak": 1.0,
+              "peak_step": 11000.0,
+              "final": 1.0,
+              "final_step": 20000.0,
+              "drop": 0.0
+            },
+            "acc_5": {
+              "transient": false,
+              "peak": 1.0,
+              "peak_step": 9500.0,
+              "final": 1.0,
+              "final_step": 20000.0,
+              "drop": 0.0
+            }
+          },
+          "any_transient": false,
+          "onsets": {
+            "copy": {
+              "2": 572.0,
+              "3": 572.0,
+              "4": 500.0,
+              "5": 500.0
+            },
+            "match": {
+              "3": 3000.0,
+              "4": 3000.0,
+              "5": 5000.0
+            },
+            "final_sources": {
+              "2": {
+                "correct": 1.0,
+                "context": 0.0,
+                "other": 0.0
+              },
+              "3": {
+                "correct": 1.0,
+                "context": 0.0,
+                "other": 0.0
+              },
+              "4": {
+                "correct": 1.0,
+                "context": 0.0,
+                "other": 0.0
+              },
+              "5": {
+                "correct": 1.0,
+                "context": 0.0,
+                "other": 0.0
+              }
+            },
+            "answer_attention": 3000.0
+          }
+        },
+        "1": {
+          "induction_onset_step": null,
+          "icl_onset_step": 1224.0,
+          "final_step": 20000.0,
+          "transient": {
+            "icl_accuracy_mean": {
+              "transient": false,
+              "peak": 1.0,
+              "peak_step": 12000.0,
+              "final": 1.0,
+              "final_step": 20000.0,
+              "drop": 0.0
+            },
+            "acc_1": {
+              "transient": false,
+              "peak": 1.0,
+              "peak_step": 737.0,
+              "final": 1.0,
+              "final_step": 20000.0,
+              "drop": 0.0
+            },
+            "acc_2": {
+              "transient": false,
+              "peak": 1.0,
+              "peak_step": 3381.0,
+              "final": 1.0,
+              "final_step": 20000.0,
+              "drop": 0.0
+            },
+            "acc_3": {
+              "transient": false,
+              "peak": 1.0,
+              "peak_step": 5500.0,
+              "final": 1.0,
+              "final_step": 20000.0,
+              "drop": 0.0
+            },
+            "acc_4": {
+              "transient": false,
+              "peak": 1.0,
+              "peak_step": 12000.0,
+              "final": 1.0,
+              "final_step": 20000.0,
+              "drop": 0.0
+            },
+            "acc_5": {
+              "transient": false,
+              "peak": 1.0,
+              "peak_step": 9500.0,
+              "final": 1.0,
+              "final_step": 20000.0,
+              "drop": 0.0
+            }
+          },
+          "any_transient": false,
+          "onsets": {
+            "copy": {
+              "2": 500.0,
+              "3": 572.0,
+              "4": 500.0,
+              "5": 572.0
+            },
+            "match": {
+              "3": 3000.0,
+              "4": 3000.0,
+              "5": 4000.0
+            },
+            "final_sources": {
+              "2": {
+                "correct": 1.0,
+                "context": 0.0,
+                "other": 0.0
+              },
+              "3": {
+                "correct": 1.0,
+                "context": 0.0,
+                "other": 0.0
+              },
+              "4": {
+                "correct": 1.0,
+                "context": 0.0,
+                "other": 0.0
+              },
+              "5": {
+                "correct": 1.0,
+                "context": 0.0,
+                "other": 0.0
+              }
+            },
+            "answer_attention": 3000.0
+          }
+        },
+        "2": {
+          "induction_onset_step": null,
+          "icl_onset_step": 1224.0,
+          "final_step": 20000.0,
+          "transient": {
+            "icl_accuracy_mean": {
+              "transient": false,
+              "peak": 0.994,
+              "peak_step": 17500.0,
+              "final": 0.994,
+              "final_step": 20000.0,
+              "drop": 0.0
+            },
+            "acc_1": {
+              "transient": false,
+              "peak": 1.0,
+              "peak_step": 737.0,
+              "final": 1.0,
+              "final_step": 20000.0,
+              "drop": 0.0
+            },
+            "acc_2": {
+              "transient": false,
+              "peak": 1.0,
+              "peak_step": 5500.0,
+              "final": 1.0,
+              "final_step": 20000.0,
+              "drop": 0.0
+            },
+            "acc_3": {
+              "transient": false,
+              "peak": 1.0,
+              "peak_step": 4500.0,
+              "final": 1.0,
+              "final_step": 20000.0,
+              "drop": 0.0
+            },
+            "acc_4": {
+              "transient": false,
+              "peak": 1.0,
+              "peak_step": 13000.0,
+              "final": 1.0,
+              "final_step": 20000.0,
+              "drop": 0.0
+            },
+            "acc_5": {
+              "transient": false,
+              "peak": 0.97,
+              "peak_step": 17500.0,
+              "final": 0.97,
+              "final_step": 20000.0,
+              "drop": 0.0
+            }
+          },
+          "any_transient": false,
+          "onsets": {
+            "copy": {
+              "2": 500.0,
+              "3": 500.0,
+              "4": 500.0,
+              "5": 500.0
+            },
+            "match": {
+              "3": 2500.0,
+              "4": 3381.0,
+              "5": 4000.0
+            },
+            "final_sources": {
+              "2": {
+                "correct": 1.0,
+                "context": 0.0,
+                "other": 0.0
+              },
+              "3": {
+                "correct": 1.0,
+                "context": 0.0,
+                "other": 0.0
+              },
+              "4": {
+                "correct": 1.0,
+                "context": 0.0,
+                "other": 0.0
+              },
+              "5": {
+                "correct": 0.97,
+                "context": 0.03,
+                "other": 0.0
+              }
+            },
+            "answer_attention": 3000.0
+          }
+        },
+        "3": {
+          "induction_onset_step": null,
+          "icl_onset_step": 2500.0,
+          "final_step": 20000.0,
+          "transient": {
+            "icl_accuracy_mean": {
+              "transient": false,
+              "peak": 0.998,
+              "peak_step": 14500.0,
+              "final": 0.998,
+              "final_step": 20000.0,
+              "drop": 0.0
+            },
+            "acc_1": {
+              "transient": false,
+              "peak": 1.0,
+              "peak_step": 737.0,
+              "final": 1.0,
+              "final_step": 20000.0,
+              "drop": 0.0
+            },
+            "acc_2": {
+              "transient": false,
+              "peak": 1.0,
+              "peak_step": 9000.0,
+              "final": 1.0,
+              "final_step": 20000.0,
+              "drop": 0.0
+            },
+            "acc_3": {
+              "transient": false,
+              "peak": 1.0,
+              "peak_step": 9000.0,
+              "final": 1.0,
+              "final_step": 20000.0,
+              "drop": 0.0
+            },
+            "acc_4": {
+              "transient": false,
+              "peak": 1.0,
+              "peak_step": 11500.0,
+              "final": 0.99,
+              "final_step": 20000.0,
+              "drop": 0.010000000000000009
+            },
+            "acc_5": {
+              "transient": false,
+              "peak": 1.0,
+              "peak_step": 16000.0,
+              "final": 1.0,
+              "final_step": 20000.0,
+              "drop": 0.0
+            }
+          },
+          "any_transient": false,
+          "onsets": {
+            "copy": {
+              "2": 572.0,
+              "3": 572.0,
+              "4": 572.0,
+              "5": 572.0
+            },
+            "match": {
+              "3": 2623.0,
+              "4": 3500.0,
+              "5": 4358.0
+            },
+            "final_sources": {
+              "2": {
+                "correct": 1.0,
+                "context": 0.0,
+                "other": 0.0
+              },
+              "3": {
+                "correct": 1.0,
+                "context": 0.0,
+                "other": 0.0
+              },
+              "4": {
+                "correct": 0.99,
+                "context": 0.01,
+                "other": 0.0
+              },
+              "5": {
+                "correct": 1.0,
+                "context": 0.0,
+                "other": 0.0
+              }
+            },
+            "answer_attention": 3000.0
+          }
+        },
+        "4": {
+          "induction_onset_step": null,
+          "icl_onset_step": 3000.0,
+          "final_step": 20000.0,
+          "transient": {
+            "icl_accuracy_mean": {
+              "transient": false,
+              "peak": 1.0,
+              "peak_step": 9000.0,
+              "final": 1.0,
+              "final_step": 20000.0,
+              "drop": 0.0
+            },
+            "acc_1": {
+              "transient": false,
+              "peak": 1.0,
+              "peak_step": 737.0,
+              "final": 1.0,
+              "final_step": 20000.0,
+              "drop": 0.0
+            },
+            "acc_2": {
+              "transient": false,
+              "peak": 1.0,
+              "peak_step": 5500.0,
+              "final": 1.0,
+              "final_step": 20000.0,
+              "drop": 0.0
+            },
+            "acc_3": {
+              "transient": false,
+              "peak": 1.0,
+              "peak_step": 7243.0,
+              "final": 1.0,
+              "final_step": 20000.0,
+              "drop": 0.0
+            },
+            "acc_4": {
+              "transient": false,
+              "peak": 1.0,
+              "peak_step": 8500.0,
+              "final": 1.0,
+              "final_step": 20000.0,
+              "drop": 0.0
+            },
+            "acc_5": {
+              "transient": false,
+              "peak": 1.0,
+              "peak_step": 9000.0,
+              "final": 1.0,
+              "final_step": 20000.0,
+              "drop": 0.0
+            }
+          },
+          "any_transient": false,
+          "onsets": {
+            "copy": {
+              "2": 500.0,
+              "3": 500.0,
+              "4": 572.0,
+              "5": 500.0
+            },
+            "match": {
+              "3": 3000.0,
+              "4": 3381.0,
+              "5": 5000.0
+            },
+            "final_sources": {
+              "2": {
+                "correct": 1.0,
+                "context": 0.0,
+                "other": 0.0
+              },
+              "3": {
+                "correct": 1.0,
+                "context": 0.0,
+                "other": 0.0
+              },
+              "4": {
+                "correct": 1.0,
+                "context": 0.0,
+                "other": 0.0
+              },
+              "5": {
+                "correct": 1.0,
+                "context": 0.0,
+                "other": 0.0
+              }
+            },
+            "answer_attention": 3000.0
+          }
+        }
+      },
+      "mean_curve": {
+        "transient": {
+          "icl_accuracy_mean": {
+            "transient": false,
+            "peak": 0.9984,
+            "peak_step": 17500.0,
+            "final": 0.9984,
+            "final_step": 20000.0,
+            "drop": 0.0
+          },
+          "acc_1": {
+            "transient": false,
+            "peak": 1.0,
+            "peak_step": 737.0,
+            "final": 1.0,
+            "final_step": 20000.0,
+            "drop": 0.0
+          },
+          "acc_2": {
+            "transient": false,
+            "peak": 1.0,
+            "peak_step": 9000.0,
+            "final": 1.0,
+            "final_step": 20000.0,
+            "drop": 0.0
+          },
+          "acc_3": {
+            "transient": false,
+            "peak": 1.0,
+            "peak_step": 13000.0,
+            "final": 1.0,
+            "final_step": 20000.0,
+            "drop": 0.0
+          },
+          "acc_4": {
+            "transient": false,
+            "peak": 0.998,
+            "peak_step": 13000.0,
+            "final": 0.998,
+            "final_step": 20000.0,
+            "drop": 0.0
+          },
+          "acc_5": {
+            "transient": false,
+            "peak": 0.994,
+            "peak_step": 17500.0,
+            "final": 0.994,
+            "final_step": 20000.0,
+            "drop": 0.0
+          }
+        },
+        "induction_onset_step": null,
+        "icl_onset_step": 2623.0
+      },
+      "induction_onset_step": {
+        "mean": 1224.0,
+        "std": 0.0,
+        "n": 1
+      },
+      "icl_onset_step": {
+        "mean": 2189.6,
+        "std": 904.7943412731979,
+        "n": 5
+      },
+      "onset_steps": {
+        "copy": {
+          "2": {
+            "mean": 528.8,
+            "std": 39.436024140371956,
+            "n": 5
+          },
+          "3": {
+            "mean": 543.2,
+            "std": 39.436024140371956,
+            "n": 5
+          },
+          "4": {
+            "mean": 528.8,
+            "std": 39.436024140371956,
+            "n": 5
+          },
+          "5": {
+            "mean": 528.8,
+            "std": 39.436024140371956,
+            "n": 5
+          }
+        },
+        "match": {
+          "3": {
+            "mean": 2824.6,
+            "std": 244.08154375126358,
+            "n": 5
+          },
+          "4": {
+            "mean": 3252.4,
+            "std": 235.47462708325924,
+            "n": 5
+          },
+          "5": {
+            "mean": 4471.6,
+            "std": 504.0166663911026,
+            "n": 5
+          }
+        },
+        "answer_attention": {
+          "mean": 3000.0,
+          "std": 0.0,
+          "n": 5
+        }
+      },
+      "n_seeds_transient": 0
+    }
+  }
+}
