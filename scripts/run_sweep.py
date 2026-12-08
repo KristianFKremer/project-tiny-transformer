@@ -25,8 +25,8 @@ it again then, to continue the chosen LRs.
 
 Registered sweeps: scaling (the original tt-* configs), scaling_lr (the same configs on a fixed LR
 grid instead of the LR finder), scaling_lr_probe (that grid plus 1e-2, probed for 3000 steps),
-width (depth 3, dim 8 -> 128),
-depth (dim 64, depth 1 -> 8) and dynamics (configs around the ICL threshold trained with
+width (depth 3, dim 8 -> 128), depth (dim 64, depth 1 -> 8), width_lr_probe / depth_lr_probe (the
+same configs with the LR probe instead of a fixed LR) and dynamics (configs around the ICL threshold trained with
 --log_dynamics, then plotted by scripts/plot_dynamics.py); `--list` shows them. New sweeps are added by registering an
 entry in SWEEPS. At the end the per-seed results are aggregated (mean ± std, emergence
 thresholds) by scripts/aggregate_seeds.py --sweep NAME, which can also be run on its own.
@@ -47,7 +47,8 @@ from dataclasses import dataclass, asdict
 
 from src.runs import CHECKPOINT_ROOT, RESULTS_ROOT, is_run_complete, is_dynamics_complete, is_run_evaluated, build_run_meta
 from src.configs.model_configs import (WIDTH_SWEEP_CONFIGS, DEPTH_SWEEP_CONFIGS, SCALING_LR_GRID, SCALING_LR_EXTRA,
-                                       SCALING_LR_PROBE_GRID, SCALING_LR_PROBE_EXTRA, lr_configkey, split_lr_configkey)
+                                       SCALING_LR_PROBE_GRID, SCALING_LR_PROBE_EXTRA, CONTROLLED_LR_PROBE_EXTRA,
+                                       lr_configkey, split_lr_configkey)
 from aggregate_seeds import validation_at, rank_lrs, selected_lr_configs
 
 SCALING_CONFIGS = ['tt-2k', 'tt-5k', 'tt-9k', 'tt-14k', 'tt-26k', 'tt-92k', 'tt-141k', 'tt-808k', 'tt-3M']
@@ -96,6 +97,25 @@ SWEEPS = {
         "tasks": ['mapping', 'decoding', 'addition'],
         "seeds": [0, 1, 2, 3, 4],
         "train_args": ["--no_lr_finder"],
+    },
+    # The width / depth configs with the LR probe of scaling_lr_probe instead of the fixed 3e-3, so that
+    # each config is compared at its own best LR (CONTROLLED_LR_PROBE_EXTRA). tt-w64-d3-lr* is in both
+    # sweeps and trained once.
+    "width_lr_probe": {
+        "description": "Width sweep (depth 3, dim 8 -> 128) x LR grid (3e-4 ... 1e-2; 3e-2 too for dim 8-32) probed for 3000 steps, only the best LR per config trained to the end, on mapping, decoding, addition.",
+        "configs": [lr_configkey(c, lr) for c in WIDTH_SWEEP_CONFIGS for lr in SCALING_LR_PROBE_GRID + CONTROLLED_LR_PROBE_EXTRA.get(c, [])],
+        "tasks": ['mapping', 'decoding', 'addition'],
+        "seeds": [0, 1, 2, 3, 4],
+        "train_args": [],
+        "probe_steps": 3000,
+    },
+    "depth_lr_probe": {
+        "description": "Depth sweep (dim 64, depth 1 -> 8) x LR grid (3e-4 ... 1e-2) probed for 3000 steps, only the best LR per config trained to the end, on mapping, decoding, addition.",
+        "configs": [lr_configkey(c, lr) for c in DEPTH_SWEEP_CONFIGS for lr in SCALING_LR_PROBE_GRID + CONTROLLED_LR_PROBE_EXTRA.get(c, [])],
+        "tasks": ['mapping', 'decoding', 'addition'],
+        "seeds": [0, 1, 2, 3, 4],
+        "train_args": [],
+        "probe_steps": 3000,
     },
     # Training dynamics around the threshold: induction / previous-token scores and 0-5-shot ICL over
     # log-spaced steps (phase change, transient ICL). Shares checkpoints with the sweeps above; a run that is

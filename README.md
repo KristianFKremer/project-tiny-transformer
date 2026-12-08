@@ -12,7 +12,7 @@ When does a transformer start to learn from its prompt, and which circuit does i
 | # | Question | Measured by | Sweep / script |
 |---|---|---|---|
 | 1 | At what size does ICL emerge, and is the jump real or an artefact of a thresholded metric? | k-shot exact match **and** log p(correct answer); per-seed thresholds, mean ± std | `scaling`, `aggregate_seeds.py` |
-| 2 | Is it size, width or depth? | Controlled sweeps varying one factor at a fixed LR | `width`, `depth` |
+| 2 | Is it size, width or depth? | Controlled sweeps varying one factor, each config at the LR the probe picks | `width_lr_probe`, `depth_lr_probe` |
 | 3 | Which heads does the model *need* for ICL, and are they the induction heads? | Answer sources, answer attention on task prompts, single and joint head ablation, activation patching, previous-token → induction circuit (K-composition) | `answer_sources.py`, `run_interpretability.py` |
 | 4 | When during training does ICL appear, and does it last? | Copy and key-matching onsets, answer attention, induction score and transient ICL over ~40 log-spaced steps | `dynamics_lr`, `plot_dynamics.py`, `answer_attention_dynamics.py` |
 | 5 | Do the same results hold in a real pretrained model? | The same ablation on `attn-only-2l` / GPT-2 small via TransformerLens | `transformerlens_bridge.py` |
@@ -175,7 +175,7 @@ Ranges are over the seeds that reach the stage (all 5 unless noted). After step 
 
 ### Open questions and limitations
 - **Step budget.** The 3/5-shot thresholds hold *at this budget*. Below `tt-26k`, decoding 3-shot levels off by 6-8k steps at any LR. Mid-size configs may still gain with longer training, and a 5-seed check at a longer budget is planned.
-- **Size vs depth.** The `tt-*` ladder changes depth, width and heads together, so questions 1 and 2 are not yet separated; the `width` / `depth` sweeps do that.
+- **Size vs depth.** The `tt-*` ladder changes depth, width and heads together, so questions 1 and 2 are not yet separated; the `width_lr_probe` / `depth_lr_probe` sweeps do that.
 - **Not yet run at 5 seeds:** the TransformerLens bridge (Q5), and the interpretability and training dynamics of `mapping` and `addition` (Q3 and Q4 cover `decoding` only).
 - **Open in Q3:** what the heads with a large single-ablation effect but little answer attention do (section 7).
 - **Open in Q4:** in seeds without a position rule, what decides which answer the copy head picks (section 8). Whether the transient-ICL flags are real needs a re-evaluation with more prompts.
@@ -262,6 +262,11 @@ Both share n_heads 4, mlp_dim = 4 x dim, batch 32, 10k steps, dropout 0.1 and a 
 ```bash
 python scripts/run_sweep.py --sweep width     # 75 runs
 python scripts/run_sweep.py --sweep depth     # 120 runs
+```
+A fixed LR is itself a confound: on the `tt-*` ladder the best LR moved with size (`scaling_lr_probe` picked 1e-2 or 3e-2 up to `tt-26k` on mapping and addition, 3e-3 around 100k and 1e-3 for `tt-808k`). So question 2 uses `width_lr_probe` and `depth_lr_probe`: the same configs on the LR probe of `scaling_lr_probe` (3e-4, 1e-3, 3e-3, 1e-2, plus 3e-2 for dim 8-32), each probed for 3000 steps, and only the best LR per config on validation trained to the end. `tt-w64-d3-lr*` belongs to both and is trained once.
+```bash
+python scripts/run_sweep.py --sweep width_lr_probe --tasks decoding
+python scripts/run_sweep.py --sweep depth_lr_probe --tasks decoding
 ```
 `experiment.py --no_lr_finder` trains any config with its own `learning_rate`; `--lr X` sets one fixed LR for every run. The LR that was used, and where it came from (`lr_finder` / `config` / `fixed_cli`), is recorded in the training log's `meta`.
 

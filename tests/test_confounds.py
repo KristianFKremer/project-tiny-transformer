@@ -102,6 +102,29 @@ def test_width_depth_sweeps_registered_with_fixed_lr():
         assert "--no_lr_finder" in cmd
 
 
+def test_width_depth_lr_probe_sweeps_registered():
+    width, depth = run_sweep.SWEEPS["width_lr_probe"], run_sweep.SWEEPS["depth_lr_probe"]
+    grid = mc.SCALING_LR_PROBE_GRID
+    assert len(width["configs"]) == len(mc.WIDTH_SWEEP_CONFIGS) * len(grid) + 3
+    assert len(depth["configs"]) == len(mc.DEPTH_SWEEP_CONFIGS) * len(grid)
+    assert {mc.split_lr_configkey(c)[0] for c in width["configs"]} == set(mc.WIDTH_SWEEP_CONFIGS)
+    assert {mc.split_lr_configkey(c)[0] for c in depth["configs"]} == set(mc.DEPTH_SWEEP_CONFIGS)
+    # the shared config has the same LR-grid runs in both sweeps, so it is trained once
+    shared = {c for c in width["configs"] if c.startswith("tt-w64-d3-")}
+    assert shared == {c for c in depth["configs"] if c.startswith("tt-w64-d3-")} == {mc.lr_configkey("tt-w64-d3", lr) for lr in grid}
+    assert "tt-w8-d3-lr3e-2" in width["configs"] and "tt-w64-d3-lr3e-2" not in width["configs"]
+    assert not {lr for lrs in mc.CONTROLLED_LR_PROBE_EXTRA.values() for lr in lrs} & set(grid)
+    for spec in (width, depth):
+        assert spec["seeds"] == [0, 1, 2, 3, 4] and spec["probe_steps"] == run_sweep.SWEEPS["scaling_lr_probe"]["probe_steps"]
+        assert "--no_lr_finder" not in spec["train_args"]   # the LR-grid configs skip the LR finder themselves
+        for c in spec["configs"]:
+            base, lr = mc.split_lr_configkey(c)
+            cfg = config(c)
+            assert cfg["learning_rate"] == lr and cfg["lr_finder"] is False
+            assert {k: v for k, v in cfg.items() if k != "learning_rate"} == {k: v for k, v in config(base).items() if k != "learning_rate"}
+            assert spec["probe_steps"] < cfg["train_steps"]
+
+
 def test_config_names_in_code_exist():
     # Defaults and lists that name a tt-<size> config must point at a real one (catches stale names after renames)
     import re

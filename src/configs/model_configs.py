@@ -186,6 +186,11 @@ SCALING_LR_PROBE_GRID = SCALING_LR_GRID + [1e-2]
 # on addition (and for some of them on mapping and decoding), so these configs are also probed at 3e-2
 # to check that the best LR lies inside the grid.
 SCALING_LR_PROBE_EXTRA = {base: [3e-2] for base in ['tt-2k', 'tt-5k', 'tt-9k', 'tt-14k', 'tt-26k']}
+# The controlled width / depth configs get the same probe (run_sweep's width_lr_probe / depth_lr_probe)
+# instead of their fixed 3e-3: on the tt-* ladder the best LR moved with size (1e-2 or 3e-2 up to tt-26k on
+# mapping and addition, 3e-3 around 100k, 1e-3 for tt-808k), so a fixed LR would mix an LR effect into the
+# width and depth results. 3e-2 is probed too for the three narrowest configs (3.8k-43k parameters).
+CONTROLLED_LR_PROBE_EXTRA = {controlled_configkey(d, WIDTH_SWEEP_DEPTH): [3e-2] for d in (8, 16, 32)}
 
 
 def lr_configkey(base, lr):
