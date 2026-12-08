@@ -14,12 +14,12 @@ When does a transformer start to learn from its prompt, and which circuit does i
 | 1 | At what size does ICL emerge, and is the jump real or an artefact of a thresholded metric? | k-shot exact match **and** log p(correct answer); per-seed thresholds, mean ± std | `scaling`, `aggregate_seeds.py` |
 | 2 | Is it size, width or depth? | Controlled sweeps varying one factor at a fixed LR | `width`, `depth` |
 | 3 | Which heads does the model *need* for ICL, and are they the induction heads? | Answer sources, answer attention on task prompts, single and joint head ablation, activation patching, previous-token → induction circuit (K-composition) | `answer_sources.py`, `run_interpretability.py` |
-| 4 | When during training does ICL appear, and does it last? | Induction onset, phase change and transient ICL over ~40 log-spaced steps | `dynamics`, `plot_dynamics.py` |
+| 4 | When during training does ICL appear, and does it last? | Copy and key-matching onsets, answer attention, induction score and transient ICL over ~40 log-spaced steps | `dynamics_lr`, `plot_dynamics.py`, `answer_attention_dynamics.py` |
 | 5 | Do the same results hold in a real pretrained model? | The same ablation on `attn-only-2l` / GPT-2 small via TransformerLens | `transformerlens_bridge.py` |
 
 ## 📈 Results
 
-> **Status (November 2026):** question 1 is answered for all three tasks: 9 configs (`tt-2k` ... `tt-3M`), 5 seeds (0-4), learning rate chosen on validation (sections 1-5). Question 3 is answered for `decoding` on the same 45 runs (sections 6-7). Questions 2, 4 and 5 are implemented and tested but not yet run at 5 seeds. Earlier single-seed runs (seed 1337) are not reported: they predate the multi-seed setup and the log-prob metrics.
+> **Status (November 2026):** question 1 is answered for all three tasks: 9 configs (`tt-2k` ... `tt-3M`), 5 seeds (0-4), learning rate chosen on validation (sections 1-5). Questions 3 and 4 are answered for `decoding` on the same 45 runs (sections 6-7 and 8). Questions 2 and 5 are implemented and tested but not yet run at 5 seeds. Earlier single-seed runs (seed 1337) are not reported: they predate the multi-seed setup and the log-prob metrics.
 
 **How to read the numbers.** Accuracy is exact match on 100 prompts per k (k = 0..5 in-context examples), drawn with the same evaluation seed for every run, so the spread across seeds comes from training only. A **threshold** is the parameter count at which a seed first reaches 50% accuracy (log-interpolated between neighbouring configs), reported as mean ± std over the 5 seeds. Every run trains its full step budget (10k steps up to `tt-141k`, 15k for `tt-808k`, 20k for `tt-3M`, batch 32) and is evaluated at its final checkpoint.
 
@@ -135,13 +135,53 @@ The answer sources under ablation show what each group of heads does:
 
 Method note: `ablate_heads.py` first compared heads with an attention score from a single hand-built prompt (`A -> B / X -> Y / A -> `). That score is kept in the reports for comparison, but the answer attention above is measured on real task prompts and replaces it in the summaries.
 
+### 8. Over training, copying comes first and key matching thousands of steps later
+
+The 45 `decoding` runs of sections 6-7 were retrained from step 0 with dynamics logging (sweep `dynamics_lr`). The retrained runs are bit-identical to the originals (checked on `tt-92k` seed 1). At about 40 log-spaced steps plus every 500 steps, 100 prompts per k were evaluated: accuracy, answer sources (section 6), answer attention (section 7) and the induction score. An **onset** is the first logged step at which a seed crosses 50%:
+- **copy:** at least half of the answers are a letter from the context, right or wrong;
+- **key matching:** accuracy ≥ 50%, which copying alone cannot reach at 3-shot (1/3);
+- **answer attention:** the top head puts more than half of its attention on the correct answer.
+
+| `decoding` 3-shot (LR) | copy onset | key-matching onset | answer attention > 0.5 | at the end: correct / another example / not in context, % |
+|---|---|---|---|---|
+| `tt-2k` (3e-4) | never | never | never | 3 / 9 / 89 |
+| `tt-5k` (1e-2) | 1500-2424 (3/5 seeds) | never | never | 19 / 44 / 37 |
+| `tt-9k` (3e-3) | 2424-3000 | never | never | 31 / 62 / 7 |
+| `tt-14k` (3e-3) | 1194-1512 | never | never | 32 / 68 / 0 |
+| `tt-26k` (3e-3) | 943-1194 | 6236 (1/5) | never | 42 / 58 / 0 |
+| `tt-92k` (3e-3) | 744 | 3500 (2/5) | 3500 (2/5) | 52 / 48 / 0 |
+| `tt-141k` (3e-3) | 500-588 | 3000-7897 (4/5) | 3070-8000 (4/5) | 80 / 20 / 0 |
+| `tt-808k` (1e-3) | 475-608 | 996-2670 | 2000-2670 | 100 / 0 / 0 |
+| `tt-3M` (3e-4) | 500-572 | 2500-3000 | 3000 | 100 / 0 / 0 |
+
+Ranges are over the seeds that reach the stage (all 5 unless noted). After step ~1000 the log has one point every 500 steps, so onsets closer than that are not distinguishable.
+
+![Training dynamics of tt-141k: k-shot accuracy, log p, head scores and 3-shot answer sources over training, mean ± std over 5 seeds](results/plots/dynamics/decoding_tt-141k-lr3e-3.png)
+
+- **Two stages, in this order, in every model that reaches the second.** First the model learns to copy an answer from the context. 3-shot accuracy then sits at 1/3, and answers from the wrong example rise to ~2/3 (right panel). Key matching comes later: correct answers rise and wrong copies fall. No seed matches keys without copying first. The two stages are the two steps of section 6 (copying, then key matching), seen over training instead of over size.
+- **Bigger models reach both stages earlier.** Copy onset moves from ~2400-3000 steps (`tt-9k`) to ~500 (`tt-141k` and up). The gap to key matching shrinks from 2.5-7k steps (`tt-141k`) to 0.5-2k (`tt-808k`). `tt-3M` matches later than `tt-808k` (2500-3000 vs 996-2670), probably because its chosen LR is 3x lower (3e-4 vs 1e-3); this was not tested.
+- **Answer attention rises in two steps too.** For `tt-141k` it plateaus at ~1/3 during copying, then climbs to ~0.6 when key matching starts (~0.97 in `tt-808k` and `tt-3M`, section 7). Answer attention > 0.5 arrives at the key-matching onset or up to ~1.5k steps after it (`tt-92k` and up). `tt-26k` seed 0 matches keys with a top head at only 0.32.
+- **No induction phase change.** The induction score on repeated random tokens (section 7) stays between 0.02 (its value at initialisation) and 0.09 at every logged step of all 45 runs. The ICL in these models appears without the induction-head bump of Olsson et al. (2022).
+- **0-shot log p drops slightly once key matching starts** (`tt-141k`, `tt-808k`). The model's prior for the answer gets weaker as it relies more on the context.
+- **No transient ICL claimed.** `plot_dynamics.py` flags 9 seed/k pairs in 7 seeds (`tt-5k` to `tt-92k`) where accuracy peaks and then falls by more than 10 points, e.g. `tt-92k` seed 3, 3-shot 46% at step 2000 → 31% at the end. With 100 prompts per k and the peak taken as the maximum over ~60 points, that is within noise. It would need a re-evaluation with more prompts before it counts as transient ICL (Singh et al. 2023).
+
+**During copying, the top copy head picks one answer per prompt.** A replay of the dynamics checkpoints (`answer_attention_dynamics.py`, `tt-2k` ... `tt-141k`; the larger runs saved none) logs the attention of every head to all three in-context answers. Take the head with the most attention on the answers during the copying stage. It puts 56-87% of its attention on the three answers, and about 1/3 of that on the matching one (0.29-0.41), so it does not use the key. But per prompt it concentrates on one answer: the largest answer gets 47-63% of the head's answer attention in `tt-5k` / `tt-9k` and 55-90% from `tt-14k` up (even spread would be 33%). The 1/3 accuracy plateau is therefore "pick one answer, right 1/3 of the time", not an average over all answers.
+
+![tt-141k: attention of the answer head to the matching and the other answers, its selectivity, and the answer sources over training](results/plots/dynamics/answer_attention_decoding_tt-141k-lr3e-3.png)
+
+- **Some seeds pick by position.** In 4 runs the copy head attends mostly to the last example's answer: 0.57-0.73 of its attention, against 0.004-0.15 on each of the other two (`tt-26k` seed 0, `tt-92k` seed 2, `tt-141k` seeds 3 and 4). This is the "repeat the latest answer" rule of section 6, seen in the attention.
+- **All 4 positional seeds later match keys**, against 3 of the 11 other seeds of `tt-26k` ... `tt-141k`. The numbers are small, but a head that already picks a single answer may be easier to turn into a key matcher.
+- **Often the copy head itself becomes the matching head.** In 4 of the 7 key-matching seeds from `tt-26k` to `tt-141k`, the copy head ends with 69-92% of its answer attention on the matching answer. In the other 3 (`tt-92k` seed 1, `tt-141k` seeds 2 and 4) it stays at 33-42% and another head takes over the matching.
+
 ### Open questions and limitations
 - **Step budget.** The 3/5-shot thresholds hold *at this budget*. Below `tt-26k`, decoding 3-shot levels off by 6-8k steps at any LR. Mid-size configs may still gain with longer training, and a 5-seed check at a longer budget is planned.
 - **Size vs depth.** The `tt-*` ladder changes depth, width and heads together, so questions 1 and 2 are not yet separated; the `width` / `depth` sweeps do that.
-- **Not yet run at 5 seeds:** training dynamics (Q4), the TransformerLens bridge (Q5), and the interpretability of `mapping` and `addition` (Q3 covers `decoding` only).
-- **Open in Q3:** what the heads with a large single-ablation effect but little answer attention do (section 7), and when during training copying and key matching appear (Q4 on `decoding`).
+- **Not yet run at 5 seeds:** the TransformerLens bridge (Q5), and the interpretability and training dynamics of `mapping` and `addition` (Q3 and Q4 cover `decoding` only).
+- **Open in Q3:** what the heads with a large single-ablation effect but little answer attention do (section 7).
+- **Open in Q4:** in seeds without a position rule, what decides which answer the copy head picks (section 8). Whether the transient-ICL flags are real needs a re-evaluation with more prompts.
+- **Checkpoint naming.** A regular checkpoint `model-step-N.pt` is saved after N+1 updates, a dynamics checkpoint `dynamics/model-step-N.pt` after N. Scripts called with `--step N` load the regular one if it exists; `answer_attention_dynamics.py` loads the dynamics checkpoints by path.
 
-**Provenance.** LR-finder baseline: commit `b6c1723` (`results/aggregate/scaling_*`). Full LR grid: `4d56b3d` (`scaling_lr_*`). LR probe: `dea15ef`, `1ad9bf9`, `970068f` (`scaling_lr_probe_*`). Interpretability (sections 6-7): patching and circuit reports at `130ce46`, answer sources and ablation at `c1aafdf` (`results/seed{N}/interpretability/`, `results/aggregate/scaling_lr_probe_{answer_sources,answer_heads,interp}.*`). Every result JSON records the commit it was produced with in its `meta` block.
+**Provenance.** LR-finder baseline: commit `b6c1723` (`results/aggregate/scaling_*`). Full LR grid: `4d56b3d` (`scaling_lr_*`). LR probe: `dea15ef`, `1ad9bf9`, `970068f` (`scaling_lr_probe_*`). Interpretability (sections 6-7): patching and circuit reports at `130ce46`, answer sources and ablation at `c1aafdf` (`results/seed{N}/interpretability/`, `results/aggregate/scaling_lr_probe_{answer_sources,answer_heads,interp}.*`). Training dynamics (section 8): runs at `461fef5`, results `c4bee5f` (`results/seed{N}/logs/decoding/*/dynamics_log.json`, `results/aggregate/dynamics_lr.json`, `dynamics_lr_onsets.csv`); answer-attention replay at `a029c6e`, results `39a5ef8` (`results/aggregate/dynamics_lr_answer_attention_dynamics.csv`). Every result JSON records the commit it was produced with in its `meta` block.
 
 ## 🚀 Quick Start
 
@@ -258,6 +298,9 @@ python scripts/aggregate_interp.py --sweep scaling                              
 python experiment.py --configs tt-9k --tasks decoding --seed 0 --log_dynamics   # one run
 python scripts/run_sweep.py --sweep dynamics                                      # 5 configs around the threshold x 3 tasks x 5 seeds
 python scripts/plot_dynamics.py --tasks decoding --configs tt-9k --tolerance 0.1
+# section 8: the 45 decoding runs at the chosen LR, then the answer-attention replay of their checkpoints
+python scripts/run_sweep.py --sweep dynamics_lr
+python scripts/answer_attention_dynamics.py --sweep dynamics_lr --seeds 0 1 2 3 4
 ```
 `--log_dynamics` logs, at about 40 log-spaced steps (`--dynamics_points`, plus every `--dynamics_interval`), the induction and previous-token scores per head and the 0..5-shot ICL accuracy and log p(answer) to `results/seed{N}/logs/{task}/{config}/dynamics_log.json`. It also saves `checkpoints/{task}/{config}/seed{N}/dynamics/model-step-{step}.pt` at the same steps, so every analysis script above can be run on them with `--step {step}` (looked up in the seed directory first, then in `dynamics/`) or `--checkpoint`. Logging does not touch the training RNG, so a logged run is the same run as an unlogged one. A finished run without a complete dynamics log is therefore retrained to record one: from step 0, or from the latest exactly-resumable checkpoint an interrupted log already covers. The closing record sets `"complete": true`; an interrupted log is never counted as done. `plot_dynamics.py` plots mean ± std over seeds, marks the induction onset (the step where the score reaches half its rise) and flags **transient ICL**: accuracy peaks and then falls by more than `--tolerance` while training continues (Singh et al. 2023). Results go to `results/plots/dynamics/` and `results/aggregate/dynamics_summary.json`.
 
@@ -289,6 +332,7 @@ python scripts/transformerlens_bridge.py --all_heads --compare_with results/seed
 | `scripts/induction_circuit.py` | Previous-token -> induction circuit: scores, K-composition, causal check | `python scripts/induction_circuit.py --tasks decoding --configs tt-92k --seed 0` |
 | `scripts/run_interpretability.py` | Ablation, patching and circuit report for every run of a sweep | `python scripts/run_interpretability.py --sweep scaling` |
 | `scripts/plot_dynamics.py` | Phase change and transient ICL over training steps, mean ± std over seeds | `python scripts/plot_dynamics.py --tasks decoding --configs tt-9k` |
+| `scripts/answer_attention_dynamics.py` | Replays dynamics checkpoints: attention to the matching / other / all answers, per-prompt selectivity | `python scripts/answer_attention_dynamics.py --sweep dynamics_lr --seeds 0 1 2 3 4` |
 | `scripts/transformerlens_bridge.py` | Induction-head detection and ablation on a pretrained model | `python scripts/transformerlens_bridge.py --model attn-only-2l` |
 | `scripts/probe_induction_heads.py` | Attention-weight induction-head heatmaps for the task template | `python scripts/probe_induction_heads.py --tasks decoding --configs tt-92k --seed 0` |
 | `scripts/evaluate_icl_emergence.py` | ICL emergence across configs | `python scripts/evaluate_icl_emergence.py --configs tt-9k tt-92k --tasks decoding --seed 0` |
