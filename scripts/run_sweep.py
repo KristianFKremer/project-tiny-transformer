@@ -157,6 +157,17 @@ SWEEPS = {
         "complete": "dynamics",
         "aggregate": False,
     },
+    # The same for mapping (Q4 beyond decoding). Answer attention is not defined there (the query x is not
+    # in the context), so the log has accuracy, log p, answer sources and the induction score.
+    "dynamics_lr_mapping": {
+        "description": "Training dynamics incl. answer sources for the mapping runs at the LR scaling_lr_probe chose.",
+        "configs": selected_lr_configs("scaling_lr_probe", "mapping", os.path.join(REPO_ROOT, RESULTS_ROOT)),
+        "tasks": ['mapping'],
+        "seeds": [0, 1, 2, 3, 4],
+        "train_args": ["--log_dynamics", "--dynamics_interval", "500", "--dynamics_samples", "100", "--no_eval"],
+        "complete": "dynamics",
+        "aggregate": False,
+    },
 }
 
 # Flags run_sweep sets itself; passing them through would conflict with the plan.

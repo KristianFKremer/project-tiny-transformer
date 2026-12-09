@@ -441,6 +441,11 @@ def test_dynamics_lr_sweep_uses_the_chosen_lrs():
     assert len(spec["configs"]) == 9 and all("-lr" in c for c in spec["configs"])
     assert spec["tasks"] == ["decoding"] and "--log_dynamics" in spec["train_args"] and "--no_eval" in spec["train_args"]
     assert selected_lr_configs("no_such_sweep", "decoding") == []
+    mapping = run_sweep.SWEEPS["dynamics_lr_mapping"]
+    assert mapping["configs"] == selected_lr_configs("scaling_lr_probe", "mapping", os.path.join(REPO_ROOT, "results"))
+    assert len(mapping["configs"]) == 9 and mapping["tasks"] == ["mapping"]
+    assert {k: v for k, v in mapping.items() if k not in ("description", "configs", "tasks")} == \
+           {k: v for k, v in spec.items() if k not in ("description", "configs", "tasks")}
 
 
 def test_load_run_model_roundtrip(tmp_path):
