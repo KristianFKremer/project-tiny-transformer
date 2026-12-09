@@ -1,0 +1,196 @@
+{
+  "meta": {
+    "seed": 2,
+    "config": "tt-w16-d3-lr1e-2",
+    "task": "decoding",
+    "git_commit": "65534446ec98d8127bab8dd5cc1574c9a185d58d",
+    "git_dirty": false,
+    "torch_version": "2.9.1+cu130",
+    "timestamp": "2026-12-08T19:35:41+00:00",
+    "flags": {
+      "configs": [
+        "tt-w16-d3-lr1e-2"
+      ],
+      "tasks": [
+        "decoding"
+      ],
+      "infinite": false,
+      "no_rope": false,
+      "no_eval": false,
+      "no_viz": true,
+      "icl_early_stopping": false,
+      "loss_early_stopping": false,
+      "steps": null,
+      "train_until_convergence": false,
+      "icl_halt": false,
+      "pause_at_step": null,
+      "digit_level": false,
+      "rule_diversity": false,
+      "exclude_family_idx": null,
+      "mapping_ood_type": "extrapolation",
+      "decoding_reversal": false,
+      "hard_icl": false,
+      "seed": 2,
+      "seeds": null,
+      "eval_seed": 0,
+      "no_lr_finder": false,
+      "lr": null,
+      "log_dynamics": false,
+      "dynamics_interval": null,
+      "dynamics_points": 40,
+      "dynamics_samples": 50,
+      "no_dynamics_checkpoints": false
+    },
+    "checkpoint": "checkpoints/decoding/tt-w16-d3-lr1e-2/seed2/model_latest.pt",
+    "step": null,
+    "eval_seed": 0,
+    "digit_level": false,
+    "rule_diversity": false,
+    "mapping_ood_type": "extrapolation",
+    "decoding_reversal": false,
+    "hard_icl": false,
+    "exclude_family_idx": null
+  },
+  "predictions": [
+    {
+      "prompt": "@ -> #\n7 -> !\n0 -> 4\n8 -> 9\n! -> @\n0 -> ",
+      "expected_answer": "4",
+      "generated_text": "G\n",
+      "extracted_answer": "G",
+      "is_correct": false
+    },
+    {
+      "prompt": "$ -> $\n8 -> ^\n@ -> 9\n& -> !\n^ -> %\n8 -> ",
+      "expected_answer": "^",
+      "generated_text": "D\n",
+      "extracted_answer": "D",
+      "is_correct": false
+    },
+    {
+      "prompt": "& -> 8\n6 -> 3\n5 -> 1\n^ -> *\n$ -> 6\n$ -> ",
+      "expected_answer": "6",
+      "generated_text": "N\n",
+      "extracted_answer": "N",
+      "is_correct": false
+    },
+    {
+      "prompt": "* -> &\n4 -> 0\n# -> 9\n& -> )\n$ -> *\n& -> ",
+      "expected_answer": ")",
+      "generated_text": "N\n",
+      "extracted_answer": "N",
+      "is_correct": false
+    },
+    {
+      "prompt": "0 -> 1\n* -> ^\n7 -> (\n$ -> *\n& -> 9\n$ -> ",
+      "expected_answer": "*",
+      "generated_text": "W\n",
+      "extracted_answer": "W",
+      "is_correct": false
+    },
+    {
+      "prompt": "^ -> !\n1 -> )\n6 -> ^\n8 -> 6\n) -> %\n8 -> ",
+      "expected_answer": "6",
+      "generated_text": "N\n",
+      "extracted_answer": "N",
+      "is_correct": false
+    },
+    {
+      "prompt": "5 -> 2\n^ -> 5\n7 -> 7\n$ -> 4\n4 -> *\n^ -> ",
+      "expected_answer": "5",
+      "generated_text": "P\n",
+      "extracted_answer": "P",
+      "is_correct": false
+    },
+    {
+      "prompt": "6 -> 5\n1 -> 9\n3 -> 4\n4 -> %\n! -> *\n3 -> ",
+      "expected_answer": "4",
+      "generated_text": "W\n",
+      "extracted_answer": "W",
+      "is_correct": false
+    },
+    {
+      "prompt": "# -> (\n7 -> @\n^ -> &\n( -> 1\n* -> 0\n^ -> ",
+      "expected_answer": "&",
+      "generated_text": "X\n",
+      "extracted_answer": "X",
+      "is_correct": false
+    },
+    {
+      "prompt": "8 -> #\n$ -> $\n@ -> 1\n% -> @\n* -> %\n* -> ",
+      "expected_answer": "%",
+      "generated_text": "X\n",
+      "extracted_answer": "X",
+      "is_correct": false
+    },
+    {
+      "prompt": "9 -> 6\n& -> 9\n* -> @\n@ -> #\n% -> 0\n@ -> ",
+      "expected_answer": "#",
+      "generated_text": "X\n",
+      "extracted_answer": "X",
+      "is_correct": false
+    },
+    {
+      "prompt": "@ -> 7\n9 -> !\n3 -> *\n0 -> 9\n4 -> )\n9 -> ",
+      "expected_answer": "!",
+      "generated_text": "N\n",
+      "extracted_answer": "N",
+      "is_correct": false
+    },
+    {
+      "prompt": "0 -> %\n@ -> 5\n^ -> $\n* -> 8\n$ -> !\n$ -> ",
+      "expected_answer": "!",
+      "generated_text": "K\n",
+      "extracted_answer": "K",
+      "is_correct": false
+    },
+    {
+      "prompt": "7 -> $\n$ -> @\n5 -> #\n1 -> !\n* -> 5\n5 -> ",
+      "expected_answer": "#",
+      "generated_text": "A\n",
+      "extracted_answer": "A",
+      "is_correct": false
+    },
+    {
+      "prompt": "0 -> 0\n1 -> (\n7 -> 8\n6 -> @\n8 -> !\n0 -> ",
+      "expected_answer": "0",
+      "generated_text": "O\n",
+      "extracted_answer": "O",
+      "is_correct": false
+    },
+    {
+      "prompt": "# -> &\n6 -> 4\n) -> (\n( -> 2\n% -> @\n( -> ",
+      "expected_answer": "2",
+      "generated_text": "X\n",
+      "extracted_answer": "X",
+      "is_correct": false
+    },
+    {
+      "prompt": ") -> 6\n( -> 4\n8 -> %\n1 -> @\n9 -> 8\n1 -> ",
+      "expected_answer": "@",
+      "generated_text": "Q\n",
+      "extracted_answer": "Q",
+      "is_correct": false
+    },
+    {
+      "prompt": "* -> )\n8 -> 0\n$ -> @\n9 -> 6\n4 -> #\n* -> ",
+      "expected_answer": ")",
+      "generated_text": "F\n",
+      "extracted_answer": "F",
+      "is_correct": false
+    },
+    {
+      "prompt": "& -> *\n3 -> 8\n4 -> $\n8 -> 0\n9 -> 7\n& -> ",
+      "expected_answer": "*",
+      "generated_text": "S\n",
+      "extracted_answer": "S",
+      "is_correct": false
+    },
+    {
+      "prompt": "^ -> 9\n0 -> 4\n& -> 2\n2 -> 7\n1 -> %\n& -> ",
+      "expected_answer": "2",
+      "generated_text": "V\n",
+      "extracted_answer": "V",
+      "is_correct": false
+    }
+  ]
+}
