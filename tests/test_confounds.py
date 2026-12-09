@@ -125,6 +125,16 @@ def test_width_depth_lr_probe_sweeps_registered():
             assert spec["probe_steps"] < cfg["train_steps"]
 
 
+def test_width_depth_full_lr_grid_sweeps_registered():
+    # width_lr / depth_lr: the probe sweeps' runs, every LR to the end (chosen on final validation)
+    for name in ("width", "depth"):
+        full, probe = run_sweep.SWEEPS[f"{name}_lr"], run_sweep.SWEEPS[f"{name}_lr_probe"]
+        assert full["configs"] == probe["configs"] and full["tasks"] == probe["tasks"] and full["seeds"] == probe["seeds"]
+        assert "probe_steps" not in full and full["train_args"] == []
+        plan = run_sweep.build_plan(f"{name}_lr", None, ["decoding"], [0], train_args=[])
+        assert [r.config for r in plan] == full["configs"]
+
+
 def test_config_names_in_code_exist():
     # Defaults and lists that name a tt-<size> config must point at a real one (catches stale names after renames)
     import re

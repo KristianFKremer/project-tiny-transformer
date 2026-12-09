@@ -117,6 +117,23 @@ SWEEPS = {
         "train_args": [],
         "probe_steps": 3000,
     },
+    # The same LR grids with every LR trained to the end (no probe), so the LR is chosen on the final
+    # validation. On decoding the 3000-step probe missed that choice for tt-w64-d5 and tt-w64-d8.
+    # Same config names as the probe sweeps: runs finished there count as done here.
+    "width_lr": {
+        "description": "Width sweep (depth 3, dim 8 -> 128) x LR grid (3e-4 ... 1e-2; 3e-2 too for dim 8-32), every LR trained to the end, best LR per config chosen on final validation.",
+        "configs": [lr_configkey(c, lr) for c in WIDTH_SWEEP_CONFIGS for lr in SCALING_LR_PROBE_GRID + CONTROLLED_LR_PROBE_EXTRA.get(c, [])],
+        "tasks": ['mapping', 'decoding', 'addition'],
+        "seeds": [0, 1, 2, 3, 4],
+        "train_args": [],
+    },
+    "depth_lr": {
+        "description": "Depth sweep (dim 64, depth 1 -> 8) x LR grid (3e-4 ... 1e-2), every LR trained to the end, best LR per config chosen on final validation.",
+        "configs": [lr_configkey(c, lr) for c in DEPTH_SWEEP_CONFIGS for lr in SCALING_LR_PROBE_GRID + CONTROLLED_LR_PROBE_EXTRA.get(c, [])],
+        "tasks": ['mapping', 'decoding', 'addition'],
+        "seeds": [0, 1, 2, 3, 4],
+        "train_args": [],
+    },
     # Training dynamics around the threshold: induction / previous-token scores and 0-5-shot ICL over
     # log-spaced steps (phase change, transient ICL). Shares checkpoints with the sweeps above; a run that is
     # already trained but has no dynamics log is retrained from step 0 (the same run, see experiment.py).
