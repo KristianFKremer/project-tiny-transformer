@@ -12,14 +12,14 @@ When does a transformer start to learn from its prompt, and which circuit does i
 | # | Question | Measured by | Sweep / script |
 |---|---|---|---|
 | 1 | At what size does ICL emerge, and is the jump real or an artefact of a thresholded metric? | k-shot exact match **and** log p(correct answer); per-seed thresholds, mean ± std | `scaling`, `aggregate_seeds.py` |
-| 2 | Is it size, width or depth? | Controlled sweeps varying one factor, each config at the LR the probe picks | `width_lr_probe`, `depth_lr_probe` |
+| 2 | Is it size, width or depth? | Controlled sweeps varying one factor, each config at its best LR of a grid (chosen on final validation) | `width_lr`, `depth_lr` |
 | 3 | Which heads does the model *need* for ICL, and are they the induction heads? | Answer sources, answer attention on task prompts, single and joint head ablation, activation patching, previous-token → induction circuit (K-composition) | `answer_sources.py`, `run_interpretability.py` |
 | 4 | When during training does ICL appear, and does it last? | Copy and key-matching onsets, answer attention, induction score and transient ICL over ~40 log-spaced steps | `dynamics_lr`, `plot_dynamics.py`, `answer_attention_dynamics.py` |
 | 5 | Do the same results hold in a real pretrained model? | The same ablation on `attn-only-2l` / GPT-2 small via TransformerLens | `transformerlens_bridge.py` |
 
 ## 📈 Results
 
-> **Status (November 2026):** question 1 is answered for all three tasks: 9 configs (`tt-2k` ... `tt-3M`), 5 seeds (0-4), learning rate chosen on validation (sections 1-5). Questions 3 and 4 are answered for `decoding` on the same 45 runs (sections 6-7 and 8). Questions 2 and 5 are implemented and tested but not yet run at 5 seeds. Earlier single-seed runs (seed 1337) are not reported: they predate the multi-seed setup and the log-prob metrics.
+> **Status (December 2026):** question 1 is answered for all three tasks: 9 configs (`tt-2k` ... `tt-3M`), 5 seeds (0-4), learning rate chosen on validation (sections 1-5). Questions 3 and 4 are answered for `decoding` on the same 45 runs (sections 6-7 and 8), question 2 for `decoding` with controlled width and depth sweeps (section 9). Question 5 is implemented and tested but not yet run. Earlier single-seed runs (seed 1337) are not reported: they predate the multi-seed setup and the log-prob metrics.
 
 **How to read the numbers.** Accuracy is exact match on 100 prompts per k (k = 0..5 in-context examples), drawn with the same evaluation seed for every run, so the spread across seeds comes from training only. A **threshold** is the parameter count at which a seed first reaches 50% accuracy (log-interpolated between neighbouring configs), reported as mean ± std over the 5 seeds. Every run trains its full step budget (10k steps up to `tt-141k`, 15k for `tt-808k`, 20k for `tt-3M`, batch 32) and is evaluated at its final checkpoint.
 
@@ -88,6 +88,7 @@ The `scaling_lr_probe` sweep trains every LR for 3,000 steps, picks the best on 
 - Its 1-shot threshold is 4.4k ± 1.7k instead of 3.4k ± 0.4k, mainly because of `tt-5k`: it picked 1e-2, which reaches 74% at 1-shot versus 93% at 3e-3. The 3- and 5-shot thresholds are identical.
 - After the probes, a single LR is trained to the end instead of the whole grid, so a sweep takes about half the steps.
 - Grid edges were checked by probing 3e-2 for `tt-2k` ... `tt-26k`. It won only for `addition tt-5k` (1-shot 47 → 77%, still at the top of the grid) and for `mapping tt-5k` / `tt-9k`, which stay near chance at every LR.
+- On the controlled width and depth sweeps (section 9) it picked the full grid's LR for 7 of 13 configs. Four misses cost nothing (at chance, at the copy level, or within 4 points). Two changed the result: `tt-w64-d5` (3-shot 64 vs 73%) and `tt-w64-d8` (62 ± 35 vs 96 ± 8%). Section 9 therefore reports the full grid.
 
 ### 5. Near the threshold, seeds disagree
 
@@ -173,15 +174,52 @@ Ranges are over the seeds that reach the stage (all 5 unless noted). After step 
 - **All 4 positional seeds later match keys**, against 3 of the 11 other seeds of `tt-26k` ... `tt-141k`. The numbers are small, but a head that already picks a single answer may be easier to turn into a key matcher.
 - **Often the copy head itself becomes the matching head.** In 4 of the 7 key-matching seeds from `tt-26k` to `tt-141k`, the copy head ends with 69-92% of its answer attention on the matching answer. In the other 3 (`tt-92k` seed 1, `tt-141k` seeds 2 and 4) it stays at 33-42% and another head takes over the matching.
 
+### 9. Key matching needs a third layer, and depth buys more than width
+
+The `tt-*` ladder changes width, depth and heads together. Two controlled ladders change one factor each: width (dim 8 ... 128 at depth 3) and depth (1 ... 8 layers at dim 64), with 4 heads, MLP 4 x dim and 10k steps throughout ([setup](#controlled-width--depth-sweeps)). Every config was trained at every LR of a grid (3e-4 ... 1e-2, plus 3e-2 for dim 8-32) to the end, and the LR was chosen on the final validation (sweeps `width_lr`, `depth_lr`: 51 configs x 5 seeds). `decoding` only.
+
+| `decoding`, mean accuracy % | params | LR | 1-shot | 2-shot | 3-shot (± std) | 5-shot |
+|---|---|---|---|---|---|---|
+| `tt-w8-d3` | 3.8k | 3e-3 | 4 | 6 | 7 ± 5 | 4 |
+| `tt-w16-d3` | 12k | 3e-3 | 99 | 49 | 27 ± 4 | 19 |
+| `tt-w32-d3` | 43k | 1e-2 | 100 | 51 | 34 ± 5 | 21 |
+| `tt-w64-d3` | 160k | 1e-3 | 100 | 78 | 56 ± 20 | 37 |
+| `tt-w128-d3` | 614k | 1e-3 | 100 | 89 | 70 ± 25 | 49 |
+| `tt-w64-d1` | 60k | 3e-3 | 100 | 52 | 33 ± 8 | 22 |
+| `tt-w64-d2` | 110k | 3e-4 | 100 | 47 | 36 ± 3 | 19 |
+| `tt-w64-d3` (same runs as above) | 160k | 1e-3 | 100 | 78 | 56 ± 20 | 37 |
+| `tt-w64-d4` | 209k | 3e-3 | 100 | 81 | 66 ± 29 | 48 |
+| `tt-w64-d5` | 259k | 1e-3 | 100 | 91 | 73 ± 24 | 47 |
+| `tt-w64-d6` | 309k | 1e-3 | 100 | 92 | 78 ± 19 | 57 |
+| `tt-w64-d7` | 358k | 1e-3 | 100 | 98 | 87 ± 9 | 64 |
+| `tt-w64-d8` | 408k | 1e-3 | 100 | 100 | 96 ± 8 | 86 |
+
+| Threshold (mean ± std over seeds) | 1-shot | 3-shot | 5-shot |
+|---|---|---|---|
+| width (dim, at depth 3) | 11.2 ± 0.1 | 52 ± 17 (4/5 seeds) | 76 ± 22 (3/5 seeds) |
+| depth (layers, at dim 64) | ≤ 1 | 3.1 ± 1.3 | 4.4 ± 1.2 |
+
+2-shot is left out because copying alone scores 50%, right at the threshold.
+
+![Decoding accuracy and log p(correct answer) vs depth at dim 64, mean ± std over 5 seeds](results/plots/aggregate/depth_lr_decoding_depth.png)
+
+- **Copying needs width, not depth.** One layer is enough for 1-shot at dim 64. Along width, 1-shot switches on between dim 8 and 16 (threshold dim 11, ~6.7k parameters). `tt-w8-d3` stays at chance at every LR.
+- **At dim 64, key matching needs at least three layers.** Depth 1 and 2 sit at the copy level (about 1/k at every k) for every LR of the grid: 3-shot 32-37% at all four LRs. From depth 3 on, 3-shot rises with every added layer, from 56 to 96%, and 5-shot from 37 to 86%.
+- **Width alone gets part of the way.** At depth 3, dim 32 still only copies (3-shot 34%). Dim 64 and 128 reach 56 and 70%, but the seeds split (3-shot 33-75% and 33-96%), and one seed stays below 50% at 3-shot even at dim 128.
+- **Per parameter, depth wins.** Widening `tt-w64-d3` to dim 128 adds 455k parameters and lifts 3-shot from 56 to 70 ± 25%. Adding five layers instead adds 249k and lifts it to 96 ± 8%.
+- **The best LR drops with depth.** From depth 3 on the chosen LR is 1e-3, except depth 4 (3e-3, validation 0.65 vs 0.61 at 1e-3). At 3e-3 the seeds of depth 4-8 spread out (3-shot std 23-35), and at 1e-2 depth 5-8 fall below the copy level (3-shot 20-28%). Narrow models tolerate 1e-2 (dim 32: 34% vs 35% at 3e-3); only 3e-2 breaks them.
+- **A 3,000-step probe misses this.** At step 3000 every run is still at the copy plateau, so the probe cannot see that 3e-3 becomes unstable later. It picked 3e-3 for depth 8 (3-shot 62 ± 35%) instead of 1e-3 (96 ± 8%), which put a false dip into the depth curve (section 4).
+
 ### Open questions and limitations
 - **Step budget.** The 3/5-shot thresholds hold *at this budget*. Below `tt-26k`, decoding 3-shot levels off by 6-8k steps at any LR. Mid-size configs may still gain with longer training, and a 5-seed check at a longer budget is planned.
-- **Size vs depth.** The `tt-*` ladder changes depth, width and heads together, so questions 1 and 2 are not yet separated; the `width_lr_probe` / `depth_lr_probe` sweeps do that.
+- **Q2 is narrow.** It covers `decoding` only, the depth ladder at dim 64 only and the width ladder at depth 3 only. Heads and MLP ratio were not varied, and the ladder hints that heads matter: `tt-92k` (3 layers, dim 48, 8 heads) reaches 3-shot 52% with 92k parameters, `tt-w64-d3` (4 heads) 56% with 160k.
+- **Why three layers?** In principle two layers are enough for key matching: one head moves each key to its value's position, a second matches the query's key. Depth 2 still stays at copying at every LR. The interpretability tools of sections 6-7 could show what the third layer adds.
 - **Not yet run at 5 seeds:** the TransformerLens bridge (Q5), and the interpretability and training dynamics of `mapping` and `addition` (Q3 and Q4 cover `decoding` only).
 - **Open in Q3:** what the heads with a large single-ablation effect but little answer attention do (section 7).
 - **Open in Q4:** in seeds without a position rule, what decides which answer the copy head picks (section 8). Whether the transient-ICL flags are real needs a re-evaluation with more prompts.
 - **Checkpoint naming.** A regular checkpoint `model-step-N.pt` is saved after N+1 updates, a dynamics checkpoint `dynamics/model-step-N.pt` after N. Scripts called with `--step N` load the regular one if it exists; `answer_attention_dynamics.py` loads the dynamics checkpoints by path.
 
-**Provenance.** LR-finder baseline: commit `b6c1723` (`results/aggregate/scaling_*`). Full LR grid: `4d56b3d` (`scaling_lr_*`). LR probe: `dea15ef`, `1ad9bf9`, `970068f` (`scaling_lr_probe_*`). Interpretability (sections 6-7): patching and circuit reports at `130ce46`, answer sources and ablation at `c1aafdf` (`results/seed{N}/interpretability/`, `results/aggregate/scaling_lr_probe_{answer_sources,answer_heads,interp}.*`). Training dynamics (section 8): runs at `461fef5`, results `c4bee5f` (`results/seed{N}/logs/decoding/*/dynamics_log.json`, `results/aggregate/dynamics_lr.json`, `dynamics_lr_onsets.csv`); answer-attention replay at `a029c6e`, results `39a5ef8` (`results/aggregate/dynamics_lr_answer_attention_dynamics.csv`). Every result JSON records the commit it was produced with in its `meta` block.
+**Provenance.** LR-finder baseline: commit `b6c1723` (`results/aggregate/scaling_*`). Full LR grid: `4d56b3d` (`scaling_lr_*`). LR probe: `dea15ef`, `1ad9bf9`, `970068f` (`scaling_lr_probe_*`). Interpretability (sections 6-7): patching and circuit reports at `130ce46`, answer sources and ablation at `c1aafdf` (`results/seed{N}/interpretability/`, `results/aggregate/scaling_lr_probe_{answer_sources,answer_heads,interp}.*`). Training dynamics (section 8): runs at `461fef5`, results `c4bee5f` (`results/seed{N}/logs/decoding/*/dynamics_log.json`, `results/aggregate/dynamics_lr.json`, `dynamics_lr_onsets.csv`); answer-attention replay at `a029c6e`, results `39a5ef8` (`results/aggregate/dynamics_lr_answer_attention_dynamics.csv`). Width and depth (section 9): runs at `dbdf467` and `6553444` (same code), probe results `6553444` (`{width,depth}_lr_probe_*`), full grid `2e407b0`, aggregates `8aa88de` (`results/aggregate/{width,depth}_lr_*`). Every result JSON records the commit it was produced with in its `meta` block.
 
 ## 🚀 Quick Start
 
@@ -263,10 +301,14 @@ Both share n_heads 4, mlp_dim = 4 x dim, batch 32, 10k steps, dropout 0.1 and a 
 python scripts/run_sweep.py --sweep width     # 75 runs
 python scripts/run_sweep.py --sweep depth     # 120 runs
 ```
-A fixed LR is itself a confound: on the `tt-*` ladder the best LR moved with size (`scaling_lr_probe` picked 1e-2 or 3e-2 up to `tt-26k` on mapping and addition, 3e-3 around 100k and 1e-3 for `tt-808k`). So question 2 uses `width_lr_probe` and `depth_lr_probe`: the same configs on the LR probe of `scaling_lr_probe` (3e-4, 1e-3, 3e-3, 1e-2, plus 3e-2 for dim 8-32), each probed for 3000 steps, and only the best LR per config on validation trained to the end. `tt-w64-d3-lr*` belongs to both and is trained once.
+A fixed LR is itself a confound: on the `tt-*` ladder the best LR moved with size (`scaling_lr_probe` picked 1e-2 or 3e-2 up to `tt-26k` on mapping and addition, 3e-3 around 100k and 1e-3 for `tt-808k`). So question 2 runs the same configs on the LR grid of `scaling_lr_probe` (3e-4, 1e-3, 3e-3, 1e-2, plus 3e-2 for dim 8-32). `width_lr_probe` and `depth_lr_probe` probe each LR for 3000 steps and train only the best one to the end. `width_lr` and `depth_lr` train every LR to the end and choose on the final validation; Results section 9 uses these, because the probe missed the best LR for `tt-w64-d5` and `tt-w64-d8`. All four sweeps share the config names, so finished runs are reused, and `tt-w64-d3-lr*` belongs to both ladders and is trained once.
 ```bash
-python scripts/run_sweep.py --sweep width_lr_probe --tasks decoding
+python scripts/run_sweep.py --sweep width_lr_probe --tasks decoding   # optional: the probes first
 python scripts/run_sweep.py --sweep depth_lr_probe --tasks decoding
+python scripts/run_sweep.py --sweep width_lr --tasks decoding         # every LR to the end: 115 runs
+python scripts/run_sweep.py --sweep depth_lr --tasks decoding         # 160 runs, 20 shared with width_lr
+python scripts/aggregate_seeds.py --sweep width_lr --tasks decoding
+python scripts/aggregate_seeds.py --sweep depth_lr --tasks decoding
 ```
 `experiment.py --no_lr_finder` trains any config with its own `learning_rate`; `--lr X` sets one fixed LR for every run. The LR that was used, and where it came from (`lr_finder` / `config` / `fixed_cli`), is recorded in the training log's `meta`.
 
