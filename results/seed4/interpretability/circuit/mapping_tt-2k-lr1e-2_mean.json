@@ -1,0 +1,300 @@
+{
+  "meta": {
+    "seed": 4,
+    "config": "tt-2k-lr1e-2",
+    "task": "mapping",
+    "git_commit": "6f49e85afa1f27bbd394ebef97fb43bca7698363",
+    "git_dirty": false,
+    "torch_version": "2.9.1+cu130",
+    "timestamp": "2026-12-09T19:50:35+00:00",
+    "flags": {
+      "tasks": [
+        "mapping"
+      ],
+      "configs": [
+        "tt-2k-lr1e-2",
+        "tt-5k-lr3e-2",
+        "tt-9k-lr3e-2",
+        "tt-14k-lr1e-2",
+        "tt-26k-lr1e-2",
+        "tt-92k-lr3e-3",
+        "tt-141k-lr3e-3",
+        "tt-808k-lr3e-3",
+        "tt-3M-lr1e-3"
+      ],
+      "seed": 4,
+      "mode": "mean",
+      "n_batch": 32,
+      "half_len": null,
+      "rope_offsets": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "min_drop": 0.01,
+      "checkpoint": null,
+      "step": null,
+      "data_seed": 0,
+      "out_dir": null,
+      "no_plots": false
+    },
+    "device": "cuda",
+    "checkpoint": "checkpoints/mapping/tt-2k-lr1e-2/seed4/model_latest.pt"
+  },
+  "seed": 4,
+  "config": "tt-2k-lr1e-2",
+  "task": "mapping",
+  "n_layers": 2,
+  "n_heads": 4,
+  "half_len": 32,
+  "n_batch": 32,
+  "ablation_mode": "mean",
+  "prev_token_scores": [
+    [
+      0.058028653264045715,
+      0.05743129923939705,
+      0.05893871933221817,
+      0.07534436881542206
+    ],
+    [
+      0.07452204078435898,
+      0.05471516773104668,
+      0.06096671521663666,
+      0.08410680294036865
+    ]
+  ],
+  "induction_scores": [
+    [
+      0.021179500967264175,
+      0.02167508751153946,
+      0.021656760945916176,
+      0.014280223287642002
+    ],
+    [
+      0.018000207841396332,
+      0.021572789177298546,
+      0.026867829263210297,
+      0.011929459869861603
+    ]
+  ],
+  "top_prev_token_head_overall": [
+    1,
+    3
+  ],
+  "top_induction_head_overall": [
+    1,
+    2
+  ],
+  "k_composition": [
+    [
+      [
+        [
+          -1.0,
+          -1.0,
+          -1.0,
+          -1.0
+        ],
+        [
+          0.21759829111397266,
+          0.6218523979187012,
+          0.39007071405649185,
+          0.19753404799848795
+        ]
+      ],
+      [
+        [
+          -1.0,
+          -1.0,
+          -1.0,
+          -1.0
+        ],
+        [
+          0.12521214690059423,
+          0.23300142213702202,
+          0.30044956877827644,
+          0.2158990828320384
+        ]
+      ],
+      [
+        [
+          -1.0,
+          -1.0,
+          -1.0,
+          -1.0
+        ],
+        [
+          0.4139068126678467,
+          0.3464539721608162,
+          0.4156135804951191,
+          0.20816852105781436
+        ]
+      ],
+      [
+        [
+          -1.0,
+          -1.0,
+          -1.0,
+          -1.0
+        ],
+        [
+          0.33524512872099876,
+          0.4342843219637871,
+          0.4210391379892826,
+          0.25937036331743
+        ]
+      ]
+    ],
+    [
+      [
+        [
+          -1.0,
+          -1.0,
+          -1.0,
+          -1.0
+        ],
+        [
+          -1.0,
+          -1.0,
+          -1.0,
+          -1.0
+        ]
+      ],
+      [
+        [
+          -1.0,
+          -1.0,
+          -1.0,
+          -1.0
+        ],
+        [
+          -1.0,
+          -1.0,
+          -1.0,
+          -1.0
+        ]
+      ],
+      [
+        [
+          -1.0,
+          -1.0,
+          -1.0,
+          -1.0
+        ],
+        [
+          -1.0,
+          -1.0,
+          -1.0,
+          -1.0
+        ]
+      ],
+      [
+        [
+          -1.0,
+          -1.0,
+          -1.0,
+          -1.0
+        ],
+        [
+          -1.0,
+          -1.0,
+          -1.0,
+          -1.0
+        ]
+      ]
+    ]
+  ],
+  "k_composition_baseline": 0.32092438656836747,
+  "rope_offsets": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7
+  ],
+  "induction_head": [
+    1,
+    2
+  ],
+  "induction_score": 0.026867829263210297,
+  "prev_token_head": [
+    0,
+    3
+  ],
+  "prev_token_score": 0.07534436881542206,
+  "upstream_ablation": [
+    {
+      "head": [
+        0,
+        1
+      ],
+      "prev_token_score": 0.05743129923939705,
+      "k_composition": 0.30044956877827644,
+      "induction_score_ablated": 0.024047531187534332,
+      "induction_drop": 0.0028202980756759644,
+      "causal_rank": 1
+    },
+    {
+      "head": [
+        0,
+        2
+      ],
+      "prev_token_score": 0.05893871933221817,
+      "k_composition": 0.4156135804951191,
+      "induction_score_ablated": 0.025530796498060226,
+      "induction_drop": 0.0013370327651500702,
+      "causal_rank": 2
+    },
+    {
+      "head": [
+        0,
+        0
+      ],
+      "prev_token_score": 0.058028653264045715,
+      "k_composition": 0.39007071405649185,
+      "induction_score_ablated": 0.02654232084751129,
+      "induction_drop": 0.0003255084156990051,
+      "causal_rank": 3
+    },
+    {
+      "head": [
+        0,
+        3
+      ],
+      "prev_token_score": 0.07534436881542206,
+      "k_composition": 0.4210391379892826,
+      "induction_score_ablated": 0.02723677083849907,
+      "induction_drop": -0.0003689415752887726,
+      "causal_rank": 4
+    }
+  ],
+  "spearman_kcomp_vs_drop": -0.7999999999999999,
+  "spearman_prevtoken_vs_drop": -0.7999999999999999,
+  "causal_check": {
+    "ablated_head": [
+      0,
+      3
+    ],
+    "target_head": [
+      1,
+      2
+    ],
+    "mode": "mean",
+    "induction_score_clean": 0.026867829263210297,
+    "induction_score_ablated": 0.02723677083849907,
+    "drop": -0.0003689415752887726,
+    "relative_drop": -0.013731722487680037,
+    "causal_rank_among_upstream": 4,
+    "k_composition": 0.4210391379892826,
+    "k_composition_rank_among_upstream": 1,
+    "min_drop": 0.01,
+    "passes": false
+  }
+}
